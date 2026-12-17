@@ -236,19 +236,26 @@ export async function deleteCustomRehearsal(rehearsalId) {
 let cachedScores = null;
 let cachedMemories = null;
 
-export async function loadScores(forceReload = false) {
-  if (cachedScores && !forceReload) return cachedScores;
-  let serverScores = [];
-  try {
-    const res = await fetch('./data/scores.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error('악보 데이터를 불러올 수 없습니다.');
-    const json = await res.json();
-    serverScores = Array.isArray(json.scores) ? json.scores : [];
-  } catch (error) {
-    console.warn('loadScores error:', error);
-    serverScores = [];
-  }
+async function fetchServerScores() {
+  const res = await fetch('./data/scores.json', { cache: 'no-cache' });
+  if (!res.ok) throw new Error('악보 데이터를 불러올 수 없습니다.');
+  const json = await res.json();
+  return Array.isArray(json.scores) ? json.scores : [];
+}
 
+async function readCachedServerScores() {
+  try {
+    if (typeof caches === 'undefined') return null;
+    const hit = await caches.match('./data/scores.json', { ignoreSearch: true });
+    if (!hit) return null;
+    const json = await hit.json();
+    return Array.isArray(json.scores) ? json.scores : null;
+  } catch {
+    return null;
+  }
+}
+
+async function combineScores(serverScores) {
   const customScores = readEntries('custom_scores');
   const allScores = [...(Array.isArray(customScores) ? customScores : []), ...serverScores];
 
@@ -261,8 +268,37 @@ export async function loadScores(forceReload = false) {
       }
     }
   }
+  return allScores;
+}
 
-  cachedScores = allScores;
+// 저장해 둔 악보 목록을 먼저 보여주고, 새 목록은 뒤에서 받아 바뀐 경우에만 알린다.
+export async function loadScores(forceReload = false) {
+  if (cachedScores && !forceReload) return cachedScores;
+
+  if (!forceReload) {
+    const saved = await readCachedServerScores();
+    if (saved) {
+      cachedScores = await combineScores(saved);
+      const savedKey = JSON.stringify(saved);
+      fetchServerScores().then(async (fresh) => {
+        if (JSON.stringify(fresh) === savedKey) return;
+        cachedScores = await combineScores(fresh);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('acaroom:scores-updated', { detail: cachedScores }));
+        }
+      }).catch((error) => console.warn('loadScores refresh error:', error));
+      return cachedScores;
+    }
+  }
+
+  let serverScores = [];
+  try {
+    serverScores = await fetchServerScores();
+  } catch (error) {
+    console.warn('loadScores error:', error);
+    serverScores = [];
+  }
+  cachedScores = await combineScores(serverScores);
   return cachedScores;
 }
 
