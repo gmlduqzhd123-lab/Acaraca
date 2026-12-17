@@ -262,5 +262,30 @@ ok(!allScores.some(s => s.songId === 'would-be-good' && /좋을텐데/.test(s.ti
   }
 }
 
+// 악보 목록: 저장해 둔 목록을 먼저 보여주고, 새 목록은 뒤에서 받아 바뀌면 알림
+{
+  const mem = {};
+  globalThis.localStorage = globalThis.localStorage || { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const savedList = { scores: [{ id: 'old', title: '저장된 악보' }] };
+  const freshList = { scores: [{ id: 'new', title: '새 악보' }] };
+  let resolveFetch;
+  globalThis.caches = { match: async () => ({ json: async () => savedList }) };
+  globalThis.fetch = () => new Promise((r) => { resolveFetch = r; });
+  const events = [];
+  globalThis.window = globalThis.window || globalThis;
+  globalThis.CustomEvent = globalThis.CustomEvent || class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
+  const prevDispatch = window.dispatchEvent;
+  window.dispatchEvent = (e) => { events.push(e); return true; };
+  const { loadScores } = await import('../js/archive.js');
+  const first = await loadScores();
+  eq(first.map((s) => s.id), ['old'], '악보: 네트워크를 기다리지 않고 저장된 목록을 바로 보여줌');
+  resolveFetch({ ok: true, json: async () => freshList });
+  await new Promise((r) => setTimeout(r, 20));
+  ok(events.some((e) => e.type === 'acaroom:scores-updated' && e.detail[0].id === 'new'), '악보: 새 목록이 다르면 화면에 알림');
+  eq((await loadScores()).map((s) => s.id), ['new'], '악보: 다음부터는 새 목록 사용');
+  window.dispatchEvent = prevDispatch;
+  delete globalThis.caches; delete globalThis.fetch;
+}
+
 for (const w of warnings) console.warn(`⚠ ${w}`);
 console.log(`✓ Recent feature tests passed (${checks} checks${warnings.length ? `, ${warnings.length} warnings` : ''})`);

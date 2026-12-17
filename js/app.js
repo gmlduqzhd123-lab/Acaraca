@@ -5513,6 +5513,14 @@ function loadArchiveData() {
   }
   return archivePromise;
 }
+if (typeof window !== 'undefined') {
+  window.addEventListener('acaroom:scores-updated', (event) => {
+    if (!state.archiveLoaded || !Array.isArray(event.detail)) return;
+    state.scores = event.detail;
+    updateHomeArchiveSummary();
+    if (state.route?.tab === 'scores' && !state.route?.song) render();
+  });
+}
 function homeArchiveSummaryText() {
   if (!state.archiveLoaded) return `아카라카 영상 ${state.performances.length}편, 연습 일지 ${state.rehearsals.length}건 · 감상 영상·악보·기록 자료를 불러오는 중…`;
   return `감상 영상 ${state.appreciation.length}건, 아카라카 영상 ${state.performances.length}편, 악보 ${state.scores.length}건, 우리들의 기록 ${state.memories.length}건, 연습 일지 ${state.rehearsals.length}건이 보관되어 있습니다.`;
