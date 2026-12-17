@@ -225,7 +225,7 @@ export function runCoreTests() {
     check('아카라카 공식 직인 이미지 파일 존재 검증', () => nodeFs.existsSync('./assets/images/acaraca-seal.png'));
 
     const apprecRaw = JSON.parse(nodeFs.readFileSync('./data/appreciation.json', 'utf8'));
-    check('appreciation.json 감상 영상 로드 검증 (회원전용 삭제 및 국내 아카펠라 100개 추가 이후 최소 217개 유지)', () => Array.isArray(apprecRaw.videos) && apprecRaw.videos.length >= 217);
+    check('appreciation.json 감상 영상 로드 검증 (회원전용 삭제 및 국내 아카펠라 100개 추가 이후 최소 200개 유지, 틀린 영상 삭제 허용)', () => Array.isArray(apprecRaw.videos) && apprecRaw.videos.length >= 200);
     check('연습곡 카테고리 감상 영상이 실제 연습곡과 1곡당 1개씩 연결되는지 검증', () => {
       const songIds = new Set(JSON.parse(nodeFs.readFileSync('./data/songs.json', 'utf8')).songs.map(s => s.id));
       const linked = apprecRaw.videos.filter(v => v.category === '연습곡').map(v => v.songId);
