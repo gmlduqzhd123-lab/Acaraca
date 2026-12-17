@@ -3087,21 +3087,18 @@
     },
     {
       "id": "apprec-song-short-hair",
-      "songId": "short-hair",
-      "title": "단발머리 (조용필) - 메이트리 (MayTree 1집 Maybe 수록)",
+      "title": "Maybe - 메이트리 (MayTree 1집)",
       "artist": "메이트리 (MayTree)",
-      "category": "연습곡",
+      "category": "국내 아카펠라",
       "videoUrl": "https://www.youtube.com/watch?v=-QwGNWKKiAE",
       "thumbnail": "https://img.youtube.com/vi/-QwGNWKKiAE/hqdefault.jpg",
       "uploader": "메이트리 (MayTree)",
       "date": "공식 정규앨범 트랙 (07:17)",
-      "description": "세계적인 아카펠라 그룹 메이트리(MayTree)가 1집 정규앨범 ‘Maybe’에 수록하여 수많은 공연에서 사랑받은 조용필 원곡 ‘단발머리’ 아카펠라 트랙입니다.",
+      "description": "메이트리(MayTree) 1집 정규앨범 수록곡 ‘Maybe’ 아카펠라 영상입니다.",
       "tags": [
-        "연습곡",
-        "단발머리",
+        "국내 아카펠라",
         "메이트리",
-        "MayTree",
-        "조용필"
+        "MayTree"
       ]
     },
     {
@@ -3239,21 +3236,18 @@
     },
     {
       "id": "apprec-song-acaroom-opening",
-      "songId": "acaroom-opening",
-      "title": "아카라카 응원가 메들리 - 연세대학교 아카펠라 그룹 YAYAN",
+      "title": "연세대 응원가 메들리 - 연세대학교 아카펠라",
       "artist": "연세대학교 & YAYAN",
-      "category": "연습곡",
+      "category": "국내 아카펠라",
       "videoUrl": "https://www.youtube.com/watch?v=-xAYYFYyrVw",
       "thumbnail": "https://img.youtube.com/vi/-xAYYFYyrVw/hqdefault.jpg",
       "uploader": "연세대학교 공식 채널 (Yonsei Univ)",
       "date": "연세대학교 공식 제작 영상",
-      "description": "연세대학교 중앙 아카펠라 동아리 YAYAN이 신촌 노천극장의 축제 ‘아카라카를 온누리에’ 대표 응원곡들을 화려한 아카펠라 하모니로 노래한 공식 영상입니다.",
+      "description": "연세대학교 아카펠라 그룹이 부른 응원가 메들리입니다. (우리 팀 오프닝 곡과는 다른 곡입니다)",
       "tags": [
-        "연습곡",
-        "아카라카",
-        "YAYAN",
-        "연세대학교",
-        "응원가"
+        "국내 아카펠라",
+        "응원가",
+        "메들리"
       ]
     },
     {
@@ -3391,21 +3385,18 @@
     },
     {
       "id": "apprec-song-dansori",
-      "songId": "dansori",
-      "title": "Amazing Grace + 아리랑 - 국악아카펠라 토리스 (Toris)",
+      "title": "Amazing Grace + 아리랑 - 토리스 국악아카펠라",
       "artist": "토리스 (Toris 국악아카펠라)",
-      "category": "연습곡",
+      "category": "국내 아카펠라",
       "videoUrl": "https://www.youtube.com/watch?v=d1Dcf2_ICDI",
       "thumbnail": "https://img.youtube.com/vi/d1Dcf2_ICDI/hqdefault.jpg",
       "uploader": "KBS 국악한마당 공식",
       "date": "KBS 국악한마당 방송 실황",
-      "description": "국내 유일의 국악 아카펠라 프로팀 토리스(Toris)가 KBS 국악한마당에서 선보인 국악과 서양 화음의 경이로운 만남 ‘Amazing Grace & 아리랑’ 무대입니다.",
+      "description": "토리스 국악아카펠라의 KBS 국악한마당 무대입니다.",
       "tags": [
-        "연습곡",
-        "단소리",
-        "토리스",
-        "국악아카펠라",
-        "KBS국악한마당"
+        "국내 아카펠라",
+        "국악",
+        "아리랑"
       ]
     },
     {
