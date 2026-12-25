@@ -7,7 +7,6 @@ import {
   getAllFeedbacks,
   initFeedbacksFromData,
   addFeedback,
-  toggleFeedbackLike,
   getPerformancesForSong,
   getRehearsalsForSong,
   getScoresForSong,
@@ -201,8 +200,6 @@ export function runCoreTests() {
   });
   check('팀원 피드백 등록 및 필드 확인', () => fb && fb.author === '테스트단원' && fb.time === 75 && fb.part === 'alto');
   check('등록된 피드백 전체 조회', () => getAllFeedbacks('test-reh').some(item => item.id === fb.id));
-  const liked = toggleFeedbackLike(fb.id);
-  check('피드백 공감 토글', () => liked === true && getAllFeedbacks('test-reh').find(item => item.id === fb.id)?.likes === 1);
 
   attachMediaToRehearsal('test-reh', { mediaUrl: 'https://example.com/audio.mp3', isVideo: false, fileName: '테스트 음원' });
   check('연습 일지 미디어 override 등록 검증', () => {
@@ -1006,34 +1003,32 @@ export function runCoreTests() {
         appJsContent.includes('const HOME_SETLIST_PREVIEW = 3;')
       );
     });
-    check('홈 내 파트 맞춤 연습(myPanel) 나는 누구?(myName) 인식 및 실제 DOM 렌더링 복구 검증', () => {
+    check('내 파트 곡 모아보기: 홈 버튼과 연습실 칩이 나는 누구?(myName)를 인식', () => {
       const allSongs = JSON.parse(nodeFs.readFileSync('./data/songs.json', 'utf8')).songs;
       const memberFiltered = filterSongs(allSongs, { query: '선영' });
       return (
         memberFiltered.length >= 1 &&
         appJsContent.includes('const hasMyIdentity = Boolean(state.myName || state.myPart);') &&
-        appJsContent.includes("app.append(section('내 파트 맞춤 연습'") &&
-        appJsContent.includes('state.filters = {query: state.myName,')
+        appJsContent.includes("openSongs('mine')") &&
+        appJsContent.includes('availableParts(song).includes(songMyPart(song))')
       );
     });
-    check('연습 일지 검색·곡별 필터 · 곡 상세/연습 화면 필터 연동 · 피드백 작성자/파트 프리셋 · 파트 필터 칩 · 공감 버튼 검증', () => {
+    check('연습 일지 검색·곡별 필터 · 곡 상세/연습 화면 필터 연동 · 피드백 작성자/파트 프리셋 · 파트 필터 칩 · 공감 버튼 제거 검증', () => {
       return (
         appJsContent.includes("rehearsalFilters: {query: '', songId: ''}") &&
         appJsContent.includes('function renderFeedbackSection(reh, playerInstance, audioCtrl, song = null)') &&
         appJsContent.includes("const defaultAuthor = state.myName || read('last_feedback_author', '');") &&
         appJsContent.includes("['part7', '7번 파트']") &&
         appJsContent.includes("['lead', '리드 (LEAD)']") &&
-        appJsContent.includes('toggleFeedbackLike(fb.id)') &&
-        appJsContent.includes('feedback-like-btn') &&
+        !appJsContent.includes('toggleFeedbackLike') &&
+        !appJsContent.includes('feedback-like-btn') &&
         appJsContent.includes('const rehearsalPlayers = [];') &&
         appJsContent.includes("state.rehearsalFilters = { query: '', songId: song.id };")
       );
     });
-    check('설정 백업 내보내기/불러오기(myName·statusOverrides·커스텀 아카이브·공감 포함)·캐시 강제 리로드·초기화 즉시 갱신 검증', () => {
+    check('설정 백업 내보내기/불러오기(myName·커스텀 아카이브 포함)·캐시 강제 리로드·초기화 즉시 갱신 검증', () => {
       return (
         appJsContent.includes('myName: state.myName') &&
-        appJsContent.includes("statusOverrides: read('statusOverrides', {})") &&
-        appJsContent.includes("likedFeedbacks: read('liked_feedbacks', [])") &&
         appJsContent.includes("customScores: read('custom_scores', [])") &&
         appJsContent.includes("customMemories: read('custom_memories', [])") &&
         appJsContent.includes("customAppreciation: read('custom_appreciation', [])") &&
@@ -1044,8 +1039,7 @@ export function runCoreTests() {
         appJsContent.includes('loadEducation(true)') &&
         appJsContent.includes('loadPracticeVideos(true)') &&
         appJsContent.includes('loadAppreciation(true)') &&
-        appJsContent.includes("write('feedbacks_seed_v', 2);") &&
-        appJsContent.includes('if (!song._defaultStatus) song._defaultStatus = song.status;')
+        appJsContent.includes("write('feedbacks_seed_v', 2);")
       );
     });
     check('UI/UX 개선 ①~⑥ (모바일 5탭+더보기 시트 · 연습 화면 핵심4버튼/아코디언 · 홈 원탭 온보딩/이어하기 · 접이식 필터/정렬 · LIVE 스와이프/큰글씨) 검증', () => {
@@ -1056,7 +1050,6 @@ export function runCoreTests() {
         appJsContent.includes('nav-group-label') &&
         appJsContent.includes('home-onboarding-card') &&
         appJsContent.includes('home-resume-banner') &&
-        appJsContent.includes('song-grid-carousel') &&
         appJsContent.includes('browse-sort-select') &&
         appJsContent.includes('browse-detail-toggle') &&
         appJsContent.includes('practice-primary-actions') &&

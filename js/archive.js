@@ -148,34 +148,10 @@ export function addFeedback({ rehearsalId, songId, author, part, time, content }
     time: typeof time === 'number' && Number.isFinite(time) ? Math.max(0, time) : 0,
     content: content.trim(),
     createdAt: new Date().toISOString(),
-    likes: 0,
   };
   const updated = [newFeedback, ...all];
   write('team_feedbacks', updated);
   return newFeedback;
-}
-
-export function toggleFeedbackLike(feedbackId) {
-  const all = getAllFeedbacks();
-  const likedKeys = new Set(read('liked_feedbacks', []));
-  const isLiked = likedKeys.has(feedbackId);
-
-  const updated = all.map((fb) => {
-    if (fb.id === feedbackId) {
-      const likes = Math.max(0, (fb.likes || 0) + (isLiked ? -1 : 1));
-      return { ...fb, likes };
-    }
-    return fb;
-  });
-
-  if (isLiked) {
-    likedKeys.delete(feedbackId);
-  } else {
-    likedKeys.add(feedbackId);
-  }
-  write('liked_feedbacks', [...likedKeys]);
-  write('team_feedbacks', updated);
-  return !isLiked;
 }
 
 export function getPerformancesForSong(performances, songId) {

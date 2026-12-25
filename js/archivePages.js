@@ -11,9 +11,9 @@ import { loadScores, loadMemories, loadEducation, loadPracticeVideos, addCustomP
 import { saveMediaFile, getMediaBlobUrl } from './mediaStorage.js';
 
 // app.js에 있는 화면 상태·이동 도우미는 처음 불러올 때 bindApp으로 넘겨받는다.
-let app, state, activePlayers, navigate, openSong, isProtectedAuthorized, openProtectedAuthDialog, renderProtectedLockScreen, openUploadScoreModal, openOrDownloadScore, openPitchPipe, render;
+let app, state, activePlayers, navigate, openSong, isProtectedAuthorized, openProtectedAuthDialog, renderProtectedLockScreen, renderVideoTabs, openUploadScoreModal, openOrDownloadScore, openPitchPipe, render;
 export function bindApp(ctx) {
-  ({ app, state, activePlayers, navigate, openSong, isProtectedAuthorized, openProtectedAuthDialog, renderProtectedLockScreen, openUploadScoreModal, openOrDownloadScore, openPitchPipe, render } = ctx);
+  ({ app, state, activePlayers, navigate, openSong, isProtectedAuthorized, openProtectedAuthDialog, renderProtectedLockScreen, renderVideoTabs, openUploadScoreModal, openOrDownloadScore, openPitchPipe, render } = ctx);
 }
 
 export function renderScores() {
@@ -71,7 +71,7 @@ export function renderScores() {
       el('div', {style: 'display: flex; gap: 8px; flex-wrap: wrap;'},
         offlineScoresBtn,
         button('📁 드라이브 폴더 열기 ↗', () => window.open('https://drive.google.com/drive/folders/1kHXtiDydo0XYbAP9MMgtrWLXQMi9Nzcb', '_blank', 'noopener,noreferrer'), 'button secondary small', 'external'),
-        button('+ 새 악보 올리기', () => openUploadScoreModal(), 'button primary small', 'plus')
+        button('+ 새 악보 올리기', () => openUploadScoreModal(), 'button primary small manage-only', 'plus')
       )
     )
   );
@@ -210,7 +210,7 @@ export function renderScores() {
 
     if (!filtered.length) {
       gridContainer.replaceChildren(
-        emptyState('조건에 맞는 악보가 없습니다', '검색어나 필터를 바꾸거나 새 악보를 직접 등록해 보세요.', button('+ 악보 등록하기', () => openUploadScoreModal(), 'button primary small'))
+        emptyState('조건에 맞는 악보가 없습니다', '검색어나 필터를 바꾸거나 새 악보를 직접 등록해 보세요.', button('+ 악보 등록하기', () => openUploadScoreModal(), 'button primary small manage-only'))
       );
       return;
     }
@@ -555,7 +555,7 @@ export function renderEducation() {
       ),
       el('div', {style: 'display: flex; gap: 8px; flex-wrap: wrap;'},
         offlineEduBtn,
-        button('+ 새 교육 자료 올리기', () => openUploadEducationModal(), 'button primary small', 'plus')
+        button('+ 새 교육 자료 올리기', () => openUploadEducationModal(), 'button primary small manage-only', 'plus')
       )
     )
   );
@@ -629,7 +629,7 @@ export function renderEducation() {
     const filtered = getFilteredEducation();
     if (!filtered.length) {
       gridContainer.replaceChildren(
-        emptyState('조건에 맞는 교육 자료가 없습니다', '검색어를 바꾸거나 새 아카펠라 교육 자료를 등록해 보세요.', button('+ 자료 등록하기', () => openUploadEducationModal(), 'button primary small', 'plus'))
+        emptyState('조건에 맞는 교육 자료가 없습니다', '검색어를 바꾸거나 새 아카펠라 교육 자료를 등록해 보세요.', button('+ 자료 등록하기', () => openUploadEducationModal(), 'button primary small manage-only', 'plus'))
       );
       return;
     }
@@ -908,7 +908,7 @@ export function renderPracticeVideos() {
         el('h1', {text: '연습 영상'}),
         el('p', {text: '단원들의 파트별 연습 영상, 전체 합주 녹화본, 유튜브 링크 및 로컬 영상 보관소입니다.'})
       ),
-      button('+ 새 연습 영상 올리기', () => openUploadPracticeVideoModal(), 'button primary small', 'plus')
+      button('+ 새 연습 영상 올리기', () => openUploadPracticeVideoModal(), 'button primary small manage-only', 'plus')
     )
   );
 
@@ -1004,7 +1004,7 @@ export function renderPracticeVideos() {
     const filtered = getFilteredVideos();
     if (!filtered.length) {
       gridContainer.replaceChildren(
-        emptyState('등록된 연습 영상이 없습니다', '단원들과 함께 촬영한 합주 영상 파일이나 YouTube 링크를 올려 보세요.', button('+ 연습 영상 올리기', () => openUploadPracticeVideoModal(), 'button primary small', 'plus'))
+        emptyState('등록된 연습 영상이 없습니다', '단원들과 함께 촬영한 합주 영상 파일이나 YouTube 링크를 올려 보세요.', button('+ 연습 영상 올리기', () => openUploadPracticeVideoModal(), 'button primary small manage-only', 'plus'))
       );
       return;
     }
@@ -1098,7 +1098,7 @@ export function renderPracticeVideos() {
   }
 
   updateVideoList();
-  app.append(heading, filterPanel, gridContainer);
+  app.append(heading, renderVideoTabs(), filterPanel, gridContainer);
 }
 
 
@@ -1223,7 +1223,7 @@ export function renderAppreciation() {
         el('h1', {text: '아카펠라 감상'}),
         el('p', {text: '아카라카 연습실 연습곡의 원곡 아카펠라 영상부터 메이트리, 엑시트, 펜타토닉스, 나린 등 국내외 프로 그룹들의 명작 아카이브입니다.'})
       ),
-      button('+ 감상 영상 등록', () => openUploadAppreciationModal(), 'button primary small', 'plus')
+      button('+ 감상 영상 등록', () => openUploadAppreciationModal(), 'button primary small manage-only', 'plus')
     )
   );
 
@@ -1358,7 +1358,7 @@ export function renderAppreciation() {
           btn.classList.toggle('active', btn.textContent.trim() === '전체');
         }
         updateApprecList();
-      }, 'text-button', 'close') : null
+      }, 'text-button', 'close') : ''
     );
 
     if (!filtered.length) {
@@ -1497,7 +1497,7 @@ export function renderAppreciation() {
   }
 
   updateApprecList();
-  app.append(heading, filterPanel, countSummary, gridContainer);
+  app.append(heading, renderVideoTabs(), filterPanel, countSummary, gridContainer);
 }
 
 
@@ -1718,7 +1718,7 @@ export function renderMemories() {
         el('h1', {text: '우리들의 기록'}),
         el('p', {text: '아카라카의 무대 뒤 이야기, 숏츠 영상, 사진 앨범. 함께 만들어가는 소중한 순간들을 기록합니다.'})
       ),
-      button('+ 우리들의 기록 올리기', () => openUploadMemoryModal(), 'button primary small', 'camera')
+      button('+ 우리들의 기록 올리기', () => openUploadMemoryModal(), 'button primary small manage-only', 'camera')
     )
   );
 
@@ -1744,7 +1744,7 @@ export function renderMemories() {
     const filtered = getFilteredMemories();
     if (!filtered.length) {
       gridContainer.replaceChildren(
-        emptyState('등록된 기록이 아직 없어요', '연습실 숏츠 영상이나 무대 사진을 첫 번째로 올려보세요!', button('+ 기록 올리기', () => openUploadMemoryModal(), 'button primary small'))
+        emptyState('등록된 기록이 아직 없어요', '연습실 숏츠 영상이나 무대 사진을 첫 번째로 올려보세요!', button('+ 기록 올리기', () => openUploadMemoryModal(), 'button primary small manage-only'))
       );
       return;
     }
@@ -1798,5 +1798,5 @@ export function renderMemories() {
   }
 
   updateMemoryList();
-  app.append(heading, categoryChips, gridContainer);
+  app.append(heading, renderVideoTabs(), categoryChips, gridContainer);
 }
