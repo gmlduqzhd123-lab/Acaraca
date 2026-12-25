@@ -191,13 +191,6 @@ button, input, select, textarea { outline-offset: 4px; }
 .favorite-button:hover, .favorite-button.active, .favorite-button[aria-pressed="true"] { color: #947139; }
 .favorite-button[aria-pressed="true"] .icon { fill: currentColor; }
 .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 32px; }
-.quick-panel { border-radius: 12px; border: 1px solid var(--border); padding: 22px 23px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
-.quick-panel.sage { background: var(--sage); border-color: #dfe7d6; }
-.quick-panel.sand { background: var(--sand); border-color: #eee5d1; }
-.quick-panel h3 { font-size: 13px; font-weight: 650; letter-spacing: -.3px; }
-.quick-panel p { color: var(--muted); font-size: 10px; margin-top: 3px; }
-.quick-panel .icon { margin-right: 6px; width: 15px; height: 15px; }
-.quick-panel .button { min-height: 32px; font-size: 10px; padding: 7px 11px; background: rgba(255,255,255,.55); border-color: rgba(149,162,137,.25); }
 .part-select { min-width: 96px; max-width: 100%; color: var(--primary); background: rgba(255,255,255,.5); border: 1px solid #c6d4bd; border-radius: 7px; padding: 7px 11px; font-size: 11px; }
 .recent-list { border-top: 1px solid var(--border); }
 .recent-row { display: flex; align-items: center; gap: 13px; padding: 13px 1px; border-bottom: 1px solid var(--border); }
@@ -397,24 +390,11 @@ dialog::backdrop { background: rgba(17,38,28,.35); backdrop-filter: blur(3px); }
 .part-preview { align-items: center; min-height: 15px; }
 .part-more, .part-empty { font-size: 8px; color: var(--muted); }
 .part-pill.mine { background: var(--primary-soft); color: var(--primary); font-weight: 650; }
-.quick-panel { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 18px; row-gap: 5px; }
-.quick-panel-title { display: flex; align-items: center; gap: 7px; grid-column: 1; }
-.quick-panel-title .icon { margin: 0; }
-.quick-panel > p { grid-column: 1; margin: 0; }
-.quick-panel > .button { grid-column: 2; grid-row: 1 / span 2; }
-.quick-panel:has(.random-result) { grid-template-columns: minmax(0,1fr) auto auto; }
-.quick-panel:has(.random-result) > .button:last-child { grid-column: 3; }
-.random-result { display: flex; align-items: center; gap: 10px; grid-column: 1; padding-top: 5px; min-width: 0; }
-.random-result > div { min-width: 0; }
-.random-result strong { font-size: 12px; font-weight: 600; }
-.random-result p { font-size: 10px; margin-top: 2px; }
 .main-shell > .app-footer { margin: 12px 48px 0; padding-bottom: 25px; max-width: 1440px; }
 .detail-content .eyebrow { color: var(--primary); font-size: 10px; margin: 0 0 9px; }
 .detail-content .progress-panel { margin-top: 22px; margin-bottom: 0; padding: 15px; background: var(--surface-soft); }
 .progress-label { font-size: 11px; color: var(--muted-strong); }
 .progress-label strong { color: var(--primary); font-weight: 650; }
-.my-part-callout { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 25px; padding: 16px 20px; background: var(--primary-soft); border: 1px solid var(--border-strong); border-radius: 10px; }
-.my-part-callout .eyebrow { margin: 0; }
 .back-button { padding-left: 0; margin-bottom: 18px; }
 .part-button > strong { display: block; }
 .part-button > .icon { margin-top: 10px; margin-bottom: 0; width: 14px; height: 14px; }
@@ -622,8 +602,7 @@ html[data-theme="dark"] .hero-panel { background: #234737; }
 html[data-theme="dark"] .hero-actions .button.primary { background: #e5e1bf; }
 html[data-theme="dark"] .search-bar button, html[data-theme="dark"] .avatar { background: #344333; }
 html[data-theme="dark"] .cover-play { background: #dae5cf; color: #254d3f; }
-html[data-theme="dark"] .quick-panel.sage, html[data-theme="dark"] .quick-panel.sand { border-color: var(--border); }
-html[data-theme="dark"] .quick-panel .button, html[data-theme="dark"] .part-select { background: rgba(22,35,24,.35); border-color: var(--border-strong); }
+html[data-theme="dark"] .part-select { background: rgba(22,35,24,.35); border-color: var(--border-strong); }
 html[data-theme="dark"] .badge.difficulty { background: #403c2b; color: #c4b787; }
 html[data-theme="dark"] .notice.warning, html[data-theme="dark"] .demo-banner { color: #d0be90; background: #373223; border-color: #4c4430; }
 html[data-theme="dark"] .choice-button.active, html[data-theme="dark"] .part-button.my-part, html[data-theme="dark"] .part-indicator { border-color: #6c8a5f; }
@@ -645,7 +624,6 @@ html[data-theme="dark"] .card-footer > .button:hover { background: var(--primary
   .hero-copy { padding-left: 26px; padding-right: 20px; }
   .hero-title { font-size: 25px; }
   .part-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .quick-panel { padding: 19px; }
 }
 @media (max-width: 1023px) {
   :root { --sidebar-width: 190px; }
@@ -667,9 +645,6 @@ html[data-theme="dark"] .card-footer > .button:hover { background: var(--primary
   .rhythm-bars { gap: 5px; }
   .rhythm-bars span { width: 8px; }
   .quick-grid { gap: 15px; }
-  .quick-panel { align-items: flex-start; }
-  .quick-panel p { font-size: 9px; }
-  .quick-panel .part-select { min-width: 90px; }
   .detail-layout { grid-template-columns: 230px 1fr; gap: 24px; }
   .detail-content h1 { font-size: 25px; }
   .practice-content { grid-template-columns: 1fr 1fr; gap: 15px; }
@@ -722,9 +697,6 @@ html[data-theme="dark"] .card-footer > .button:hover { background: var(--primary
   .favorite-button .icon { width: 16px; height: 16px; }
   .cover-play { width: 36px; height: 36px; }
   .quick-grid { gap: 13px; margin-bottom: 26px; }
-  .quick-panel { padding: 17px; gap: 13px; }
-  .quick-panel h3 { font-size: 12px; }
-  .quick-panel .part-select { min-height: 38px; font-size: 10px; }
   .recent-row { gap: 11px; padding: 12px 0; }
   .recent-art { width: 40px; height: 40px; }
   .recent-part { margin-right: 3px; font-size: 9px; }
@@ -811,10 +783,6 @@ html[data-theme="dark"] .card-footer > .button:hover { background: var(--primary
   .part-pill { font-size: 7px; min-width: 16px; padding: 2px 3px; }
   .favorite-button { width: 31px; min-width: 31px; }
   .quick-grid { grid-template-columns: 1fr; gap: 10px; }
-  .quick-panel { flex-wrap: nowrap; padding: 17px 19px; align-items: center; }
-  .quick-panel h3 { font-size: 13px; }
-  .quick-panel p { font-size: 10px; }
-  .quick-panel .part-select { min-width: 104px; }
   .recent-info h3, .recent-info strong { font-size: 10px; }
   .recent-part { max-width: 57px; }
   .filter-selects { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
@@ -868,7 +836,7 @@ html[data-theme="dark"] .card-footer > .button:hover { background: var(--primary
 }
 @media (max-width: 767px) {
   .icon-button, .cover-play, .favorite-button, .recent-play { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
-  .button, .hero-actions .button.primary, .hero-actions .button.secondary, .hero-actions .button.ghost, .card-footer > .button, .quick-panel .button, .player-actions .button, .part-switcher .button, .detail-actions .button, .timer-controls .button, .text-button, .chip, .choice-button, .part-select, .search-bar button, .filter-selects select { min-height: 44px; }
+  .button, .hero-actions .button.primary, .hero-actions .button.secondary, .hero-actions .button.ghost, .card-footer > .button, .player-actions .button, .part-switcher .button, .detail-actions .button, .timer-controls .button, .text-button, .chip, .choice-button, .part-select, .search-bar button, .filter-selects select { min-height: 44px; }
   .card-title button { min-height: 44px; }
   .cover-play { bottom: 9px; right: 9px; }
   .card-title-row .favorite-button { margin-top: -3px; margin-bottom: -3px; }
@@ -877,10 +845,6 @@ html[data-theme="dark"] .card-footer > .button:hover { background: var(--primary
   .card-title button { white-space: normal; line-height: 1.55; text-overflow: initial; }
   .card-footer > .button { font-size: 10px; }
   .card-footer > .button .icon { width: 14px; height: 14px; }
-  .quick-panel { column-gap: 12px; row-gap: 7px; }
-  .quick-panel:has(.random-result) { grid-template-columns: minmax(0,1fr) auto; }
-  .quick-panel:has(.random-result) > .button:last-child { grid-column: 2; grid-row: 3; }
-  .random-result strong { font-size: 11px; }
   .main-shell > .app-footer { margin-left: 22px; margin-right: 22px; }
   .back-button { margin-bottom: 15px; }
   .player-actions { gap: 8px; }
@@ -894,11 +858,6 @@ html[data-theme="dark"] .card-footer > .button:hover { background: var(--primary
 }
 @media (max-width: 479px) {
   .main-shell > .app-footer { margin-left: 19px; margin-right: 19px; }
-  .quick-panel { grid-template-columns: minmax(0,1fr); }
-  .quick-panel > .button { grid-column: 1; grid-row: auto; margin-top: 6px; justify-self: start; }
-  .quick-panel:has(.random-result) { grid-template-columns: minmax(0,1fr); }
-  .quick-panel:has(.random-result) > .button:last-child { grid-column: 1; grid-row: auto; }
-  .quick-panel:has(.random-result) > .button { justify-self: stretch; }
   .hero-art > .hero-cover { width: 160px; height: 160px; }
   .card-title { font-size: 12px; }
   .card-title-row { gap: 0; }
@@ -916,18 +875,7 @@ html[data-theme="dark"] .card-footer > .button:hover { background: var(--primary
 .brand-caption, .brand > span .brand-caption { font-size: 12px; line-height: 1.55; letter-spacing: -.25px; }
 .sidebar-bottom > p { font-size: 12px; line-height: 1.75; }
 .my-part-mini span, .my-part-mini .text-button { font-size: 12px; }
-.home-intro > div > p:not(.eyebrow), .page-heading > p:not(.eyebrow),
-.section-note, .intro-date, .text-button, .search-bar input, .search-bar button,
-.hero-text, .hero-bottom, .hero-actions .button.primary, .hero-actions .button.secondary, .hero-actions .button.ghost,
-.card-artist, .card-footer > .button, .card-meta > span:not(.badge), .part-more, .part-empty,
-.quick-panel p, .quick-panel .button, .part-select, .recent-info p, .recent-info small, .recent-part,
-.notice, .demo-banner, .filter-label, .chip, .filter-selects label, .filter-selects select, .filter-summary,
-.detail-meta, .tag, .part-subtitle, .part-indicator, .progress-label, .progress-panel small,
-.practice-heading p:not(.eyebrow), .player-actions .button, .player-help, .player-play-label,
-.part-switcher > span, .part-switcher .button, .check-item, .timer-controls .button,
-.checklist-panel > p:not(.eyebrow), .timer-panel > .timer-status, .settings-panel > p,
-.choice-button, .setting-options .choice-button span, .settings-panel .setting-row small,
-.app-footer, .share-dialog > label, .toast, .button.small {
+.home-intro > div > p:not(.eyebrow), .page-heading > p:not(.eyebrow), .section-note, .intro-date, .text-button, .search-bar input, .search-bar button, .hero-text, .hero-bottom, .hero-actions .button.primary, .hero-actions .button.secondary, .hero-actions .button.ghost, .card-artist, .card-footer > .button, .card-meta > span:not(.badge), .part-more, .part-empty, .part-select, .recent-info p, .recent-info small, .recent-part, .notice, .demo-banner, .filter-label, .chip, .filter-selects label, .filter-selects select, .filter-summary, .detail-meta, .tag, .part-subtitle, .part-indicator, .progress-label, .progress-panel small, .practice-heading p:not(.eyebrow), .player-actions .button, .player-help, .player-play-label, .part-switcher > span, .part-switcher .button, .check-item, .timer-controls .button, .checklist-panel > p:not(.eyebrow), .timer-panel > .timer-status, .settings-panel > p, .choice-button, .setting-options .choice-button span, .settings-panel .setting-row small, .app-footer, .share-dialog > label, .toast, .button.small {
   font-size: 12px;
   line-height: 1.6;
 }
@@ -935,9 +883,7 @@ html[data-theme="dark"] .card-footer > .button:hover { background: var(--primary
 .card-artist { font-size: 12px; }
 .badge, .status-badge, .part-pill { font-size: 11px; line-height: 1.5; }
 .part-preview { min-height: 22px; }
-.recent-info h3, .recent-info strong, .random-result strong { font-size: 14px; }
-.random-result p { font-size: 12px; }
-.quick-panel h3 { font-size: 15px; }
+.recent-info h3, .recent-info strong { font-size: 14px; }
 .part-button { font-size: 14px; }
 .setting-options .choice-button span { opacity: 1; color: var(--muted); }
 .eyebrow, .home-intro .eyebrow, .page-heading .eyebrow, .detail-content .eyebrow,
@@ -1019,7 +965,6 @@ dialog.pitch-dialog { width: min(480px, calc(100vw - 32px)); margin: auto; backg
 .practice-rate-chip { padding: 6px 12px; min-height: 34px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--muted-strong); font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s; }
 .practice-rate-chip:hover { border-color: var(--border-strong); color: var(--primary); }
 .practice-rate-chip.active { background: var(--primary-soft); color: var(--primary); border-color: #9eb796; font-weight: 700; }
-.practice-pitch-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 
 /* A-B Section Loop Controller */
 .practice-loop-panel {
@@ -1547,8 +1492,6 @@ html[data-theme="dark"] .chord-play-btn.playing {
 .feedback-loop-chip .icon { width: 10px; height: 10px; }
 .feedback-text { font-size: 12.5px; color: var(--ink); line-height: 1.5; word-break: keep-all; }
 .feedback-bottom-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 10px; color: var(--muted); }
-.feedback-like-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 5px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; font-size: 11px; color: var(--muted-strong); }
-.feedback-like-btn.liked { color: #d64545; border-color: #f0a8a8; background: #fff1f1; font-weight: 700; }
 
 /* In-app Audio Loop Bar */
 .audio-loop-bar {
@@ -1744,8 +1687,6 @@ html[data-theme="dark"] .memory-like-button.liked { background: #3b1919; color: 
 html[data-theme="dark"] .feedback-bubble { background: #1a2721; border-color: var(--border); }
 html[data-theme="dark"] .feedback-time-chip { background: #23342c; color: var(--primary); border-color: var(--border-strong); }
 html[data-theme="dark"] .feedback-time-chip:hover { background: var(--primary); color: #1c3524; }
-html[data-theme="dark"] .feedback-like-btn { background: #23342c; border-color: var(--border); color: var(--muted-strong); }
-html[data-theme="dark"] .feedback-like-btn.liked { background: #3b2222; color: #ff8e8e; border-color: #6a3434; }
 
 @media (max-width: 767px) {
   .practice-control-row { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; }
@@ -1822,7 +1763,6 @@ html[data-theme="dark"] .feedback-like-btn.liked { background: #3b2222; color: #
 }
 @media (max-width: 479px) {
   .hero-art-label { display: none; }
-  .quick-panel p { font-size: 12px; }
   .card-artist { font-size: 12px; }
   .part-switcher > span { white-space: nowrap; }
   .part-switcher { gap: 8px; }
@@ -2610,33 +2550,9 @@ body.in-pocket-mode {
   gap: 6px;
 }
 
-.stage-tone-tabs {
-  display: flex;
-  gap: 6px;
-}
 
-.stage-tone-btn {
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  background: rgba(255, 255, 255, 0.06);
-  color: #94a3b8;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
 
-.stage-tone-btn:hover {
-  color: #ffffff;
-}
 
-.stage-tone-btn.active {
-  background: rgba(45, 212, 191, 0.2);
-  color: #2dd4bf;
-  border-color: #2dd4bf;
-  font-weight: 700;
-}
 
 .stage-speech-bubble {
   padding: 14px 16px;
@@ -3244,29 +3160,7 @@ body.in-pocket-mode {
   overflow-wrap: break-word;
 }
 
-.stage-overview-mc-refresh-btn {
-  background: transparent;
-  border: none;
-  color: #64748b;
-  cursor: pointer;
-  padding: 6px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: auto;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-  min-width: 34px;
-  min-height: 34px;
-  touch-action: manipulation;
-}
 
-.stage-overview-mc-refresh-btn:hover {
-  color: #2dd4bf;
-  background: rgba(45, 212, 191, 0.15);
-  transform: rotate(45deg);
-}
 
 .stage-overview-mc-box .icon {
   width: 14px;
@@ -3840,7 +3734,6 @@ html[data-theme="dark"] .protected-lock-icon {
 .name-options .choice-button { min-width: 72px; justify-content: center; }
 
 /* ===== 큰 버튼 연습 모드 ===== */
-.big-mode-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 .big-mode-toggle.active { background: var(--primary); color: #fff; }
 .big-practice-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: grid; grid-template-columns: repeat(4, 1fr) 44px; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(16, 32, 29, .96); box-shadow: 0 -6px 20px rgba(0,0,0,.25); }
 .big-practice-bar[hidden] { display: none; }
@@ -3859,7 +3752,6 @@ body.big-practice-on .mobile-nav, body.big-practice-on #mobile-nav { display: no
 .topbar-more-menu[hidden] { display: none; }
 .topbar-more-menu .button { width: 100%; justify-content: flex-start; }
 @media (max-width: 767px) {
-  .topbar-actions .topbar-extra { display: none !important; }
   .topbar-more-btn { display: inline-flex; }
   #topbar-actions { position: relative; }
   .upcoming-stage { padding: 14px; }
@@ -3890,7 +3782,7 @@ body.big-practice-on .mobile-nav, body.big-practice-on #mobile-nav { display: no
 .setlist-chord-btn.playing { background: var(--primary); color: #fff; border-color: var(--primary); }
 .setlist-chord-btn { flex-direction: column; gap: 2px; font-size: 11px; font-weight: 700; }
 
-/* ===== 휴대폰 머리글 한 줄: [로고][앱설치][QR] ……… [첫 음 잡기][검색][⋯] =====
+/* ===== 휴대폰 머리글 한 줄: [로고] ……… [첫 음 잡기][검색] =====
    설정은 아래 '더보기' 메뉴에 있으므로 머리글의 중복 설정 버튼은 숨겨 화면 한 줄을 확보한다. */
 @media (max-width: 767px) {
   header.topbar { flex-wrap: nowrap; position: relative; min-height: 0; padding-top: 8px; padding-bottom: 8px; }
@@ -3898,8 +3790,7 @@ body.big-practice-on .mobile-nav, body.big-practice-on #mobile-nav { display: no
   header.topbar .mobile-settings-btn { display: none; }
   header.topbar .mobile-brand { order: 1; flex-shrink: 0; }
   header.topbar .mobile-brand strong { display: none; }
-  header.topbar .topbar-key { order: 2; flex-shrink: 0; }
-  header.topbar #topbar-actions > :not(.topbar-key) { order: 5; flex-shrink: 0; }
+  header.topbar #topbar-actions > * { order: 5; flex-shrink: 0; }
   header.topbar #topbar-actions > .topbar-pitch { margin-left: auto; }
   header.topbar .topbar-more-menu { top: 100%; }
   header.topbar { column-gap: 6px; }
@@ -3908,8 +3799,6 @@ body.big-practice-on .mobile-nav, body.big-practice-on #mobile-nav { display: no
   header.topbar { column-gap: 4px; padding-left: 10px; padding-right: 10px; }
   header.topbar .mobile-brand img { width: 28px; height: 28px; }
   header.topbar .topbar-pitch { padding-left: 7px; padding-right: 7px; }
-  header.topbar .topbar-key { padding-left: 7px; padding-right: 7px; }
-  header.topbar .topbar-key .icon { display: none; }
 }
 @media (max-width: 340px) {
   header.topbar .topbar-pitch .icon { display: none; }
@@ -4346,11 +4235,11 @@ html[data-theme="dark"] .button.danger { color: #fff; }
 .stage-live-shell .text-button { min-width: 44px; }
 
 /* 공연 중 급하게 누르는 무대 모드 버튼: 손가락 터치 영역 44px */
-.stage-perf-nav-btn, .stage-perf-nav-count-btn, .stage-tone-btn, .stage-wake-pill {
+.stage-perf-nav-btn, .stage-perf-nav-count-btn, .stage-wake-pill {
   min-height: 44px;
   justify-content: center;
 }
-.stage-perf-nav-count-btn, .stage-tone-btn { display: inline-flex; align-items: center; }
+.stage-perf-nav-count-btn { display: inline-flex; align-items: center; }
 
 /* 바닥글 링크도 누르기 쉽게 */
 .app-footer a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -5426,25 +5315,8 @@ html[data-theme="dark"] .home-resume-play {
 
 /* 4. Home Mobile Horizontal Carousel for preview grids */
 @media (max-width: 767px) {
-  .song-grid.song-grid-carousel {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    gap: 12px;
-    padding-bottom: 6px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-  .song-grid.song-grid-carousel::-webkit-scrollbar { display: none; }
-  .song-grid.song-grid-carousel .song-card {
-    flex: 0 0 220px;
-    scroll-snap-align: start;
-  }
 }
 @media (max-width: 350px) {
-  .song-grid.song-grid-carousel .song-card {
-    flex: 0 0 198px;
-  }
 }
 
 /* 5. Browse Collapsible Toolbar & Sort Dropdown */
@@ -5830,9 +5702,7 @@ details.practice-accordion.personal-note-panel {
 
 /* 휴대폰 터치 크기: 너무 작아 누르기 어려웠던 버튼 키우기 */
 @media (pointer: coarse), (max-width: 767px) {
-  .feedback-time-chip,
-  .feedback-loop-chip,
-  .feedback-like-btn {
+  .feedback-time-chip, .feedback-loop-chip {
     min-height: 36px;
     padding-top: 6px;
     padding-bottom: 6px;
@@ -5858,3 +5728,57 @@ body.mobile-more-open { overflow: hidden; }
 /* 다크 모드 홈 '다음 무대' 카드: D-day 배지(연한 초록 위 흰 글자 → 어두운 글자), '파트 선택' 글자 대비 보정 */
 html[data-theme="dark"] .dday-badge { color: #1c3524; }
 html[data-theme="dark"] .setlist-part { color: var(--muted-strong); }
+
+/* ===== 화면 단순화: 관리 모드 · 영상 탭 · 홈 곡 찾기 · 곡 화면 · 도구 더보기 ===== */
+/* 곡 추가·수정·자료 올리기 버튼은 설정의 '관리 모드'를 켰을 때만 보인다 */
+body:not(.manage-on) .manage-only { display: none !important; }
+
+.video-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 460px; padding: 4px; margin-bottom: 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-soft); }
+.video-tab { min-height: 42px; border: 0; border-radius: 9px; background: transparent; color: var(--muted-strong); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.video-tab.active { background: var(--primary); color: #fff; }
+html[data-theme="dark"] .video-tab.active { color: #1c3524; }
+
+.home-find { margin-bottom: 22px; }
+.home-find .search-bar { margin-bottom: 12px; }
+.home-find-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-find-actions .button { flex: 1 1 100px; min-height: 46px; justify-content: center; white-space: nowrap; }
+.home-past-stage .upcoming-stage { margin: 0; border: 0; padding: 4px 0 0; box-shadow: none; }
+
+.song-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.song-head-copy { min-width: 0; }
+.song-head h1 { font-size: 26px; font-weight: 700; line-height: 1.35; letter-spacing: -.8px; word-break: keep-all; }
+.song-head .detail-artist { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.button.my-part-start { width: 100%; max-width: 560px; min-height: 68px; justify-content: flex-start; gap: 14px; padding: 12px 20px; margin-bottom: 22px; border-radius: 16px; text-align: left; }
+.my-part-start .icon { width: 28px; height: 28px; flex: none; }
+.my-part-start-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.my-part-start-copy strong { font-size: 17px; font-weight: 700; }
+.my-part-start-copy > span { font-size: 13px; opacity: .9; }
+.song-links { margin: 4px 0 26px; }
+.detail-opening-cue { margin-bottom: 16px; }
+
+.practice-more-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.practice-more-copy > span { font-size: 12px; font-weight: 400; color: var(--muted); word-break: keep-all; }
+.practice-more-tools { margin-top: 14px; }
+.practice-more-tools > .practice-accordion-body { display: flex; flex-direction: column; gap: 14px; }
+.practice-more-tools > .practice-accordion-body > * { margin: 0; }
+
+.stage-speech-bubble:empty::before { content: attr(data-placeholder); color: #94a3b8; }
+
+.mobile-more-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.mobile-more-actions .button { min-height: 44px; justify-content: center; padding: 8px 4px; white-space: nowrap; }
+
+/* 넓은 화면은 ⋯ 메뉴, 휴대폰은 아래쪽 '더보기' 메뉴에서 앱 설치·QR·설명서를 연다 */
+#topbar-actions { position: relative; }
+.topbar-more-btn { display: inline-flex; }
+@media (max-width: 767px) {
+  header.topbar .topbar-more-btn, header.topbar .topbar-more-menu { display: none; }
+}
+
+.page-heading-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+/* 휴대폰 연습 화면: 재생 버튼 4개와 속도 4개를 각각 한 줄에 */
+@media (max-width: 767px) {
+  .practice-control-row { grid-template-columns: 1fr 1.15fr 1fr 1fr; gap: 6px; }
+  .practice-control-row .practice-btn-big { flex-direction: column; gap: 4px; padding: 8px 2px; min-height: 60px; font-size: 12px; white-space: nowrap; }
+  .practice-speed-group { flex-wrap: nowrap; }
+  .practice-speed-group .practice-rate-chip { flex: 1 1 0; min-height: 40px; padding: 6px 2px; }
+}

@@ -1,9 +1,6 @@
 import assert from 'node:assert';
 import fs from 'node:fs';
 import {
-  STAGE_AI_COMMENTS,
-  generateDynamicMCComment,
-  getMCCommentVariations,
   DEFAULT_STAGE_HISTORY,
   STAGE_EXTRA_SONG_METADATA,
   resolveSongData,
@@ -16,70 +13,6 @@ import {
 } from '../js/stage.js';
 
 console.log('Testing Stage Mode Logic...');
-
-// 1. Check AI Comments (2 lines each)
-assert(typeof STAGE_AI_COMMENTS === 'object', 'STAGE_AI_COMMENTS must be an object');
-assert(STAGE_AI_COMMENTS['bohemian-rhapsody'], 'bohemian-rhapsody comments exist');
-assert(STAGE_AI_COMMENTS['bohemian-rhapsody'].story.includes('퀸'), 'story comment mentions Queen');
-assert(STAGE_AI_COMMENTS['bohemian-rhapsody'].story.includes('보헤미안 랩소디'), 'story comment matches');
-assert(STAGE_AI_COMMENTS['bohemian-rhapsody'].brief.length > 5, 'brief comment exists');
-assert(!STAGE_AI_COMMENTS['bohemian-rhapsody-5'], 'merged 5인용 entry removed');
-
-// Verify all STAGE_AI_COMMENTS entries have exactly 2 lines
-for (const [songKey, toneMap] of Object.entries(STAGE_AI_COMMENTS)) {
-  for (const [tone, comment] of Object.entries(toneMap)) {
-    const lines = comment.trim().split('\n');
-    assert.strictEqual(lines.length, 2, `STAGE_AI_COMMENTS[${songKey}][${tone}] must have exactly 2 lines`);
-  }
-}
-
-// 1-1. Check Extra songs comments (Stand By Me, The Lion Sleeps Tonight)
-assert(STAGE_AI_COMMENTS['stand-by-me'], 'stand-by-me comments exist');
-assert(STAGE_AI_COMMENTS['stand-by-me'].wit.length > 10, 'stand-by-me wit comment exists');
-assert(STAGE_AI_COMMENTS['stand-by-me'].story.length > 10, 'stand-by-me story comment exists');
-assert(STAGE_AI_COMMENTS['stand-by-me'].brief.length > 5, 'stand-by-me brief comment exists');
-
-assert(STAGE_AI_COMMENTS['the-lion-sleeps-tonight'], 'the-lion-sleeps-tonight comments exist');
-assert(STAGE_AI_COMMENTS['the-lion-sleeps-tonight'].wit.includes('위모웨'), 'the-lion-sleeps-tonight wit matches');
-assert(STAGE_AI_COMMENTS['the-lion-sleeps-tonight'].story.length > 10, 'the-lion-sleeps-tonight story exists');
-assert(STAGE_AI_COMMENTS['the-lion-sleeps-tonight'].brief.length > 5, 'the-lion-sleeps-tonight brief exists');
-
-// 2. Test Dynamic Generator Fallback & 10+ Distinct Variations
-const dummySong = { id: 'dummy-song', title: '아카라카 찬가', artist: '아카라카', category: '응원가', arrangement: '4부' };
-const genWit = generateDynamicMCComment(dummySong, 'wit');
-const genStory = generateDynamicMCComment(dummySong, 'story');
-const genBrief = generateDynamicMCComment(dummySong, 'brief');
-
-assert(genWit.includes('아카라카 찬가'), 'Dynamic wit includes song title');
-assert(genStory.includes('아카라카 찬가'), 'Dynamic story includes song title');
-assert(genBrief.includes('아카라카 찬가'), 'Dynamic brief includes song title');
-
-// 2-1. Verify at least 10 distinct variations and 2-line formatting for each tone
-const testSongs = [
-  dummySong,
-  { id: 'in-your-arms', title: '그대 내 품에', artist: '유재하' },
-  { id: 'stand-by-me', title: '스탠바이미', artist: 'Ben E. King' },
-  { id: 'the-lion-sleeps-tonight', title: 'The Lion Sleeps Tonight', artist: 'Solomon Linda' },
-  { id: 'bohemian-rhapsody', title: '보헤미안 랩소디', artist: 'Pentatonix' }
-];
-
-for (const s of testSongs) {
-  for (const tone of ['wit', 'story', 'brief']) {
-    const variations = getMCCommentVariations(s, tone);
-    assert(variations.length >= 10, `Song ${s.id} tone ${tone} must provide at least 10 variations (got ${variations.length})`);
-    
-    // Check first 10 variations are unique
-    const first10 = variations.slice(0, 10);
-    const uniqueFirst10 = new Set(first10);
-    assert.strictEqual(uniqueFirst10.size, 10, `Song ${s.id} tone ${tone} first 10 variations must be unique`);
-
-    // Check each variation is structured as 2 lines
-    for (const v of variations) {
-      const lines = v.trim().split('\n');
-      assert.strictEqual(lines.length, 2, `Variation must be exactly 2 lines: "${v}"`);
-    }
-  }
-}
 
 // 3. Test Stage History (Only user entered performances, zero dummy items)
 assert(Array.isArray(DEFAULT_STAGE_HISTORY), 'DEFAULT_STAGE_HISTORY must be an array');
@@ -195,7 +128,7 @@ const appJsSource = ['js/app.js', 'js/scoreViewer.js', 'js/archivePages.js'].map
 assert(appJsSource.includes('function switchStageSubView(view)'), 'switchStageSubView helper must be defined');
 assert(appJsSource.includes("switchStageSubView('live')"), "switchStageSubView('live') must be wired");
 assert(appJsSource.includes("switchStageSubView('history')"), "switchStageSubView('history') must be wired");
-assert(appJsSource.includes("switchStageSubView('list')"), "switchStageSubView('list') must be wired");
+assert(appJsSource.includes("route: {tab: 'stage', view: 'list'}"), '공연 영상은 영상 메뉴의 공연 탭에서 연다');
 
 // 8. Test Live Mode Switcher (1곡 보기 vs 전체 큐시트 목록) & Overview renderer in stage.js
 const stageJsSource = ['js/stage.js', 'js/stageStore.js'].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
@@ -285,11 +218,7 @@ assert(shareHref.includes('tab=stage') && shareHref.includes('view=live') && sha
 assert.strictEqual(typeof openStageShareModal, 'function', 'openStageShareModal must be exported');
 assert.strictEqual(typeof printStageCueSheet, 'function', 'printStageCueSheet must be exported');
 
-// 14. Test All Songs Dedicated STAGE_AI_COMMENTS Coverage & Print Styles
-for (const song of songsData.songs) {
-  const c = STAGE_AI_COMMENTS[song.id];
-  assert(c && c.wit && c.story && c.brief, `Song '${song.id}' (${song.title}) must have dedicated wit/story/brief STAGE_AI_COMMENTS`);
-}
+// 14. Test Print Styles
 const styleCssSource = fs.readFileSync('css/style.css', 'utf8');
 assert(styleCssSource.includes('@media print') && styleCssSource.includes('.stage-print-sheet'), 'css/style.css must include @media print rules for .stage-print-sheet');
 
@@ -348,12 +277,20 @@ assert(stageJsSource.includes('stage-opening-cue-bar'), 'stage.js must include o
 assert(stageJsSource.includes('stage-transpose-group'), 'stage.js must include stage key transposition controls');
 assert(stageJsSource.includes('prompter-expanded') && stageJsSource.includes('대형 프롬프터'), 'stage.js must include expandable large MC prompter');
 
-// 17. Test march-for-the-beloved extra stage metadata, MC comments & stage transpose forwarding to in-app score modal
+// 17. Test march-for-the-beloved extra stage metadata & stage transpose forwarding to in-app score modal
 assert(STAGE_EXTRA_SONG_METADATA['march-for-the-beloved'], 'march-for-the-beloved must be registered in STAGE_EXTRA_SONG_METADATA');
 assert.strictEqual(STAGE_EXTRA_SONG_METADATA['march-for-the-beloved'].bpm, 76, 'march-for-the-beloved bpm must be 76');
-assert(STAGE_AI_COMMENTS['march-for-the-beloved']?.wit && STAGE_AI_COMMENTS['march-for-the-beloved']?.story && STAGE_AI_COMMENTS['march-for-the-beloved']?.brief, 'march-for-the-beloved must have wit/story/brief STAGE_AI_COMMENTS');
 assert(stageJsSource.includes("openStageSongScore(targetSongId, songTitle = '악보', transposeSemi = 0)"), 'openStageSongScore must accept transposeSemi and forward it to onOpenScore');
 assert(appJsSource.includes('openScorePreviewModal(score, options = {})'), 'openScorePreviewModal must accept options.transpose from stage mode');
+
+// 18. 멘트 추천은 없애고, 직접 적은 멘트는 그대로 보관·공유한다
+for (const gone of ['STAGE_AI_COMMENTS', 'getMCCommentVariations', 'stage-tone-btn', '다른 추천']) {
+  assert(!stageJsSource.includes(gone), `멘트 추천 기능은 제거됨: ${gone}`);
+}
+const memoSession = { ...JSON.parse(JSON.stringify(jeonnam)) };
+memoSession.songs[0].customComment = '직접 적은 멘트';
+assert.strictEqual(parseImportedStageSession(serializeStageSession(memoSession)).songs[0].customComment, '직접 적은 멘트', '직접 적은 멘트는 내보내기·불러오기에서 유지');
+assert.strictEqual(decodeStageSessionShareParam(encodeStageSessionShareParam(memoSession)).songs[0].customComment, '직접 적은 멘트', '직접 적은 멘트는 공유 링크에서 유지');
 
 console.log('✓ Stage Mode logic unit tests passed successfully!');
 

@@ -1,5 +1,5 @@
 import {loadSongs, PARTS, availableParts, preferredPart, resolveSongId} from './data.js';
-import {resolveMyPart, collectMemberNames, orderedPitchItems as orderedPitchItemsFor, parseStageDate, nextStage, daysUntil, resolveStageItemTranspose, sortSongs, localDateString, isLightRoute, getScoreFormatKey, getScoreFormatLabel, sanitizeBackup, isSafeLinkUrl} from './practiceLogic.js';
+import {resolveMyPart, collectMemberNames, orderedPitchItems as orderedPitchItemsFor, parseStageDate, nextStage, daysUntil, resolveStageItemTranspose, sortSongs, localDateString, isLightRoute, menuTabForRoute, getScoreFormatKey, getScoreFormatLabel, sanitizeBackup, isSafeLinkUrl} from './practiceLogic.js';
 import {parseYouTube, createPlayer, createSectionLooper, formatPlayerTime, destroyDetachedPlayers} from './player.js';
 import {read, write, remove, isAvailable} from './storage.js';
 import {filterSongs} from './search.js';
@@ -16,7 +16,6 @@ import {
   loadAppreciation,
   getAllFeedbacks,
   addFeedback,
-  toggleFeedbackLike,
   getPerformancesForSong,
   getRehearsalsForSong,
   getScoresForSong,
@@ -114,7 +113,6 @@ const navIcons = {
   settings: 'settings'
 };
 const levels = {1: '초급', 2: '중급', 3: '고급'};
-const statuses = {practice: '현재 연습', complete: '완료', archive: '보관'};
 const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 const array = value => Array.isArray(value) ? value : [];
 // 합쳐진 곡의 예전 id(SONG_ID_ALIASES)로 저장된 기록은 지금 id로 옮긴다.
@@ -151,7 +149,7 @@ const state = {
   appreciationFilters: {query: '', category: '', artist: '', sortBy: 'latest'},
   memoryFilters: {category: ''},
   route: readRoute(),
-  random: null,
+  manageMode: read('manageMode', false) === true,
   player: null,
   initialSeek: null
 };
@@ -159,11 +157,29 @@ const activeAudios = new Set();
 const activePlayers = [];
 const desktopNavGroups = [
   { title: '연습 & 무대', tabs: ['home', 'songs', 'stage', 'scores'] },
-  { title: '아카이브', tabs: ['rehearsal', 'practiceVideos', 'appreciation', 'memories', 'education'] },
-  { title: '나의 연습', tabs: ['favorites', 'recent', 'settings'] }
+  { title: '자료 & 설정', tabs: ['practiceVideos', 'rehearsal', 'education', 'settings'] }
 ];
 const mobilePrimaryTabs = ['home', 'songs', 'stage', 'scores'];
-const mobileMoreTabs = ['rehearsal', 'practiceVideos', 'appreciation', 'memories', 'education', 'favorites', 'recent', 'settings'];
+const mobileMoreTabs = ['practiceVideos', 'rehearsal', 'education', 'settings'];
+// 영상 메뉴 하나에 연습·공연·감상·추억을 모은다. 예전 주소(?tab=appreciation 등)는 그대로 열린다.
+const videoSections = [
+  { label: '연습', route: {tab: 'practiceVideos'} },
+  { label: '공연', route: {tab: 'stage', view: 'list'} },
+  { label: '감상', route: {tab: 'appreciation'} },
+  { label: '추억', route: {tab: 'memories'} }
+];
+const menuLabels = { practiceVideos: '영상', stage: '무대 큐시트', songs: '연습실' };
+function renderVideoTabs() {
+  const isVideoStage = state.route.tab === 'stage';
+  return el('nav', {class: 'video-tabs', 'aria-label': '영상 종류'}, videoSections.map(({label, route}) => {
+    const active = route.tab === 'stage' ? isVideoStage : route.tab === state.route.tab;
+    return button(label, () => { if (!active) navigate({...route}); }, `video-tab${active ? ' active' : ''}`, null, {'aria-current': active ? 'page' : null});
+  }));
+}
+/** 관리 모드: 곡 추가·정보 수정·자료 올리기 버튼(.manage-only)을 보이거나 숨긴다 */
+function applyManageMode() {
+  document.body.classList.toggle('manage-on', state.manageMode);
+}
 const mobileShortLabels = { home: '홈', songs: '연습실', stage: '무대', scores: '악보' };
 let theme = ['system', 'light', 'dark'].includes(read('theme', 'system')) ? read('theme', 'system') : 'system';
 const colorPreference = matchMedia('(prefers-color-scheme: dark)');
@@ -685,7 +701,7 @@ function closeMobileMoreSheet({history: historyMode = 'back'} = {}) {
   const moreBtn = document.querySelector('#mobile-nav .mobile-more-trigger');
   if (moreBtn) {
     moreBtn.setAttribute('aria-expanded', 'false');
-    const activeTab = state.route.song ? 'songs' : state.route.tab || 'home';
+    const activeTab = menuTabForRoute(state.route);
     moreBtn.classList.toggle('active', mobileMoreTabs.includes(activeTab));
   }
   const hadEntry = mobileMoreHistoryEntry && Boolean(history.state?.acaMoreSheet);
@@ -708,7 +724,7 @@ function openMobileMoreSheet() {
     closeMobileMoreSheet();
     return;
   }
-  const activeTab = state.route.song ? 'songs' : state.route.tab || 'home';
+  const activeTab = menuTabForRoute(state.route);
   const voiceText = myVoiceLabel() || '단원 이름·파트 미설정';
 
   const sheetGrid = el('div', {class: 'mobile-more-grid'},
@@ -721,7 +737,13 @@ function openMobileMoreSheet() {
         event.preventDefault();
         navigateFromMoreSheet({tab});
       }
-    }, renderNavIcon(tab), el('span', {text: labels[tab]})))
+    }, renderNavIcon(tab), el('span', {text: menuLabels[tab] || labels[tab]})))
+  );
+
+  const appActions = el('div', {class: 'mobile-more-actions'},
+    button('앱 설치', () => { closeMobileMoreSheet(); openInstallDialog(); }, 'button secondary small', 'download'),
+    button('QR로 접속', () => { closeMobileMoreSheet(); window.YSQr?.open(); }, 'button secondary small', 'qr', {'data-qr-btn': ''}),
+    button('사용 설명서', () => { closeMobileMoreSheet(); openGuideDialog(); }, 'button secondary small', 'book')
   );
 
   const profileStrip = el('div', {class: 'mobile-more-profile'},
@@ -742,12 +764,13 @@ function openMobileMoreSheet() {
     el('div', {class: 'mobile-more-header'},
       el('div', {},
         el('h2', {text: '전체 메뉴'}),
-        el('p', {text: '아카이브와 개인 연습 메뉴를 한눈에 열어보세요'})
+        el('p', {text: '영상·연습 일지·교육 자료·설정'})
       ),
       button('', () => closeMobileMoreSheet(), 'icon-button mobile-more-close', 'close', {'aria-label': '메뉴 닫기'})
     ),
     profileStrip,
-    sheetGrid
+    sheetGrid,
+    appActions
   );
 
   const overlay = el('div', {
@@ -783,7 +806,7 @@ function openMobileMoreSheet() {
 }
 
 function refreshChrome() {
-  const activeTab = state.route.song ? 'songs' : state.route.tab || 'home';
+  const activeTab = menuTabForRoute(state.route);
   const desktopNav = document.getElementById('desktop-nav');
   if (desktopNav) {
     const groupedNodes = [];
@@ -794,7 +817,7 @@ function refreshChrome() {
           class: `nav-link${tab === activeTab ? ' active' : ''}`, href: routeUrl({tab}).href,
           'aria-current': tab === activeTab ? 'page' : null,
           onclick: event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); navigate({tab}); }
-        }, renderNavIcon(tab), el('span', {text: labels[tab]})));
+        }, renderNavIcon(tab), el('span', {text: menuLabels[tab] || labels[tab]})));
       }
     }
     desktopNav.replaceChildren(...groupedNodes);
@@ -834,24 +857,20 @@ function refreshChrome() {
     mobileSettingsBtn.classList.toggle('active', activeTab === 'settings');
     mobileSettingsBtn.onclick = () => navigate({tab: 'settings'});
   }
-  // 휴대폰에서는 자주 쓰는 버튼(첫 음 잡기·검색)만 보이고 나머지는 ⋯ 메뉴로 묶음
-  const moreMenu = el('div', {class: 'topbar-more-menu', hidden: true, role: 'menu'});
+  // 맨 윗줄에는 자주 쓰는 '첫 음 잡기'와 '검색'만 둔다. 앱 설치·QR·설명서는 더보기에 모은다
+  // (휴대폰은 아래 '더보기' 메뉴, 넓은 화면은 ⋯ 메뉴).
+  const moreMenu = el('div', {class: 'topbar-more-menu', hidden: true});
   const closeMore = () => { moreMenu.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); };
-  const extra = (label, action, iconName, attrs = {}) => button(label, () => { closeMore(); action(); }, 'button secondary small topbar-extra', iconName, attrs);
-  // 앱설치·QR은 휴대폰에서도 ⋯ 메뉴에 숨기지 않고 맨 윗줄(설정 버튼 옆)에 바로 보이게 함
-  const keyBtn = (label, action, iconName, attrs) => button(label, action, 'button secondary small topbar-key', iconName, attrs);
-  const extras = [
-    keyBtn('앱설치', () => openInstallDialog(), 'download', {'aria-label': 'AcaRaca 앱 설치 안내'}),
-    keyBtn('📱 QR', () => window.YSQr?.open(), null, {'aria-label': 'QR 코드로 접속', 'data-qr-btn': ''}),
-    extra('🎤 무대', () => navigate({tab: 'stage', view: 'live'}), 'stage', {'aria-label': '무대 전용 큐시트 모드'}),
-    extra('설명서', () => openGuideDialog(), 'book', {'aria-label': 'AcaRaca 연습실 사용 설명서'}),
-    extra('+ 곡 추가', () => openAdmin('./admin.html?action=new'), null, {'aria-label': '새 곡 및 영상 추가'})
-  ];
+  const extra = (label, action, iconName, attrs = {}) => button(label, () => { closeMore(); action(); }, 'button secondary small', iconName, attrs);
+  moreMenu.append(
+    extra('앱 설치', () => openInstallDialog(), 'download', {'aria-label': 'AcaRaca 앱 설치 안내'}),
+    extra('QR로 접속', () => window.YSQr?.open(), 'qr', {'aria-label': 'QR 코드로 접속', 'data-qr-btn': ''}),
+    extra('사용 설명서', () => openGuideDialog(), 'book', {'aria-label': 'AcaRaca 연습실 사용 설명서'})
+  );
   const moreBtn = button('', () => {
     const open = moreMenu.hidden;
-    if (open) moreMenu.replaceChildren(...extras.filter(b => !b.classList.contains('topbar-key')).map(b => { const c = b.cloneNode(true); c.onclick = () => { closeMore(); b.click(); }; c.classList.remove('topbar-extra'); return c; }));
     moreMenu.hidden = !open; moreBtn.setAttribute('aria-expanded', String(open));
-  }, 'icon-button topbar-more-btn', 'more', {'aria-label': '더보기 메뉴', 'aria-expanded': 'false', 'aria-haspopup': 'menu'});
+  }, 'icon-button topbar-more-btn', 'more', {'aria-label': '더보기 메뉴', 'aria-expanded': 'false'});
   // 바깥 클릭 시 닫기: 화면이 바뀔 때마다 리스너가 쌓이지 않도록 한 번만 등록하고 현재 메뉴만 참조
   topbarMoreRefs = {menu: moreMenu, btn: moreBtn, close: closeMore};
   if (!topbarMoreListenerAdded) {
@@ -862,11 +881,8 @@ function refreshChrome() {
     });
   }
   document.getElementById('topbar-actions').replaceChildren(
-    extras[0], extras[1], extras[2], extras[3],
     button('첫 음 잡기', () => openPitchPipe(), 'button secondary small topbar-pitch', 'music', {'aria-label': '첫 음 잡기 (피치파이프)'}),
-    extras[4],
     button('', () => { if (!document.getElementById('song-search')) navigate({tab: 'songs'}); document.getElementById('song-search')?.focus(); }, 'icon-button', 'search', {'aria-label': '곡 검색'}),
-    button('', () => navigate({tab: 'settings'}), 'icon-button desktop-settings-btn', 'settings', {'aria-label': '설정 열기'}),
     moreBtn, moreMenu
   );
 }
@@ -880,87 +896,24 @@ function favoriteButton(song) {
     node.classList.toggle('active', selected); node.setAttribute('aria-pressed', String(selected));
     node.setAttribute('aria-label', `${song.title} 즐겨찾기 ${selected ? '해제' : '추가'}`);
     toast(selected ? '즐겨찾기에 담았어요.' : '즐겨찾기에서 뺐어요.');
-    if (state.route.tab === 'favorites' || state.filters.status === 'favorite') render();
+    if (state.route.tab === 'songs' && !state.route.song && state.filters.status === 'favorite') render();
   }, `favorite-button${active ? ' active' : ''}`, 'heart', {'aria-label': `${song.title} 즐겨찾기 ${active ? '해제' : '추가'}`, 'aria-pressed': String(active)});
   return node;
 }
 
-function clearPracticeSongs() {
-  const overrides = read('statusOverrides', {});
-  state.songs.forEach(song => {
-    if (song.status === 'practice') {
-      song.status = 'complete';
-      overrides[song.id] = 'complete';
-    }
-  });
-  write('statusOverrides', overrides);
-  render();
-  toast('현재 연습 중인 영상을 모두 비웠어요.');
-}
-
-function togglePracticeStatus(song) {
-  const overrides = read('statusOverrides', {});
-  if (song.status === 'practice') {
-    song.status = 'complete';
-    overrides[song.id] = 'complete';
-    toast(`'${song.title}' 곡을 현재 연습에서 비웠어요.`);
-  } else {
-    song.status = 'practice';
-    overrides[song.id] = 'practice';
-    toast(`'${song.title}' 곡을 현재 연습에 추가했어요.`);
-  }
-  write('statusOverrides', overrides);
-  render();
-}
-
-function resetPracticeSongs() {
-  remove('statusOverrides');
-  initialize();
-  toast('기본 연습곡 목록으로 되돌렸어요.');
-}
-
-function confirmClearPractice() {
-  const dialog = el('dialog', {class: 'share-dialog', 'aria-labelledby': 'clear-practice-title'});
-  dialog.replaceChildren(
-    el('h2', {id: 'clear-practice-title', text: '현재 연습 비우기'}),
-    el('p', {text: '현재 연습 중인 영상 목록을 모두 비우시겠습니까?\n언제든지 곡 상세 화면이나 아카라카 연습실에서 다시 현재 연습으로 등록할 수 있습니다.'}),
-    el('div', {class: 'dialog-actions', style: 'display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px;'},
-      button('취소', () => dialog.close(), 'button secondary small'),
-      button('모두 비우기', () => {
-        dialog.close();
-        clearPracticeSongs();
-      }, 'button danger small')
-    )
-  );
-  document.body.append(dialog);
-  dialog.addEventListener('close', () => dialog.remove());
-  dialog.showModal();
-}
-
-function songCard(song, options = {}) {
+function songCard(song) {
   const parts = availableParts(song);
-  const isPractice = song.status === 'practice';
-  const showExclude = options.showExclude ?? isPractice;
   const prog = getSongProgress(song.id);
   const semi = getSongTranspose(song.id);
 
-  const excludeBtn = showExclude ? button('', () => togglePracticeStatus(song), 'icon-button-tiny', 'close', {
-    title: '현재 연습에서 비우기',
-    'aria-label': `${song.title} 현재 연습에서 비우기`
-  }) : null;
-
   return el('article', {class: 'song-card'},
     el('div', {class: 'cover-wrap'}, cover(song),
-      el('span', {class: `status-badge ${song.status}`, text: statuses[song.status]}),
       button('', () => openSong(song), 'cover-play', 'play', {'aria-label': `${song.title} 곡과 파트 보기`})
     ),
     el('div', {class: 'card-body'},
       el('div', {class: 'card-title-row'},
         el('h3', {class: 'card-title'}, button(song.title, () => openSong(song), 'title-button', null, {title: song.title})),
-        el('div', {style: 'display: flex; align-items: center; gap: 6px;'},
-          excludeBtn,
-          favoriteButton(song)
-        )
+        favoriteButton(song)
       ),
       el('p', {class: 'card-artist', text: song.artist || '아티스트 미등록'}),
       el('div', {class: 'card-meta'},
@@ -978,9 +931,8 @@ function songCard(song, options = {}) {
     )
   );
 }
-function songGrid(songs, emptyTitle = '등록된 곡이 없어요', emptyDescription = '데이터 편집기에서 첫 연습곡을 추가해 주세요.', options = {}) {
-  const cls = options.carousel ? 'song-grid song-grid-carousel' : 'song-grid';
-  return songs.length ? el('div', {class: cls}, songs.map(s => songCard(s, options))) : emptyState(emptyTitle, emptyDescription);
+function songGrid(songs, emptyTitle = '등록된 곡이 없어요', emptyDescription = '데이터 편집기에서 첫 연습곡을 추가해 주세요.') {
+  return songs.length ? el('div', {class: 'song-grid'}, songs.map(s => songCard(s))) : emptyState(emptyTitle, emptyDescription);
 }
 function heading(title, note = '', action = null) {
   return el('div', {class: 'section-heading'}, el('div', {}, el('h2', {text: title}), note && el('p', {class: 'section-note', text: note})), action);
@@ -1039,9 +991,8 @@ function confirmClearRecent() {
   dialog.showModal();
 }
 
-function recentList(limit) {
-  const records = validRecent().slice(0, limit);
-  if (!records.length) return emptyState('첫 연습을 시작해 볼까요?', '파트 연습을 시작하면 여기에서 바로 이어갈 수 있어요.', button('연습곡 찾기', () => navigate({tab: 'songs'}), 'button secondary', 'arrow'));
+function recentList(records) {
+  if (!records.length) return emptyState('최근 연습한 곡이 없어요', '파트 연습을 시작하면 여기에서 바로 이어갈 수 있어요.');
   return el('div', {class: 'recent-list'}, records.map(record => {
     const song = state.songs.find(song => song.id === record.songId);
     return el('article', {class: 'recent-row'}, cover(song, 'recent-art'),
@@ -1197,7 +1148,7 @@ function renderUpcomingStageCard() {
       toast('공연 히스토리에서 "+ 새 공연 만들기" 또는 지난 공연 "📋 복제"로 다음 공연을 준비하세요.');
     }, 'button secondary small', null, {'aria-label': '다음 공연 셋리스트 만들기'}));
   }
-  return el('section', {class: `upcoming-stage${isPast ? ' is-past' : ''}`, 'aria-label': isUpcoming ? '다가오는 공연 연습' : (isPast ? '지난 공연 큐시트' : '현재 활성 무대 큐시트')},
+  return el('section', {class: `upcoming-stage${isPast ? ' is-past' : ''}`, 'data-stage-title': stage.eventTitle, 'aria-label': isUpcoming ? '다가오는 공연 연습' : (isPast ? '지난 공연 큐시트' : '현재 활성 무대 큐시트')},
     el('div', {class: 'upcoming-stage-head'},
       el('div', {},
         el('p', {class: 'eyebrow', text: isUpcoming ? 'NEXT STAGE' : (isPast ? 'LAST STAGE · 지난 공연' : 'ACTIVE CUE SHEET')}),
@@ -1241,7 +1192,6 @@ function renderHomeMasterySummary() {
   );
 }
 function renderHome() {
-  const practicing = state.songs.filter(song => song.status === 'practice');
   const hasMyIdentity = Boolean(state.myName || state.myPart);
   const intro = el('div', {class: 'home-intro'}, el('div', {}, el('p', {class: 'eyebrow', text: 'WELCOME TO YOUR PRACTICE ROOM'}), el('h1', {}, '오늘도, 우리의 ', el('span', {text: '하모니를.'})), el('p', {text: '한 곡씩, 한 파트씩. 함께 만드는 더 좋은 소리.'})), el('span', {class: 'intro-date', text: new Date().toLocaleDateString('ko-KR', {month: 'long', day: 'numeric', weekday: 'long'})}));
   app.append(intro);
@@ -1292,145 +1242,86 @@ function renderHome() {
     app.append(resumeBanner);
   }
 
+  // 홈에는 다음 공연 · 이어서 연습 · 곡 찾기만 둔다. 지난 공연은 접어서 맨 아래에 작게 보여준다.
   const upcoming = renderUpcomingStageCard();
-  if (upcoming) app.append(upcoming);
-  app.append(searchBar(true));
-  const masterySummary = renderHomeMasterySummary();
-  if (masterySummary) app.append(masterySummary);
+  const isPastStage = Boolean(upcoming?.classList.contains('is-past'));
+  if (upcoming && !isPastStage) app.append(upcoming);
   if (state.songs.length && state.songs.every(song => (song.tags || []).includes('demo'))) app.append(el('p', {class: 'demo-banner', text: '데모 라이브러리입니다. 실제 팀 연습 자료는 데이터 편집기에서 등록해 주세요.'}));
-  const pendingMedia = state.songs.filter(song => !availableParts(song).length).length;
-  if (pendingMedia) app.append(el('p', {class: 'notice', text: `${pendingMedia}곡의 연습 영상이 아직 등록되지 않았어요. 영상이 등록된 파트부터 연습을 시작해 보세요.`}));
   if (!state.songs.length) { app.append(section('연습 라이브러리', '', songGrid([])), button('데이터 편집기 열기', () => openAdmin('./admin.html'), 'button primary')); return; }
-  if (!practicing.length) {
-    const emptyPractice = emptyState(
-      '현재 연습 중인 곡이 없어요',
-      '아카라카 연습실에서 원하는 곡을 찾아 ‘현재 연습에 추가’해 보세요.',
-      el('div', {style: 'display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;'},
-        button('연습곡 둘러보기', () => navigate({tab: 'songs'}), 'button primary small', 'arrow'),
-        button('기본 연습곡 불러오기', resetPracticeSongs, 'button secondary small', 'refresh')
-      )
-    );
-    app.append(section('지금 연습 중', '0곡 등록됨', emptyPractice));
-  } else {
-    const featured = practicing[0];
-    const hero = el('div', {class: 'hero-panel'},
-      el('div', {class: 'hero-copy'}, el('span', {class: 'hero-tag', text: 'TODAY’S SPOTLIGHT'}), el('h3', {class: 'hero-title', text: featured.title}), el('p', {class: 'hero-text', text: `${featured.artist || '아티스트 미등록'} · ${featured.arrangement || '함께 부르는 즐거움'}`}),
-        el('div', {class: 'hero-actions'},
-          button('연습 시작 (파트 선택)', () => openSong(featured), 'button primary', 'play'),
-          button('곡과 파트 보기', () => openSong(featured), 'button ghost', 'arrow'),
-          button('현재 연습에서 비우기', () => togglePracticeStatus(featured), 'button ghost danger-text', 'close', {title: '이 곡을 현재 연습에서 제외'})
-        ),
-        el('div', {class: 'hero-bottom'}, icon('mic'), el('span', {text: availableParts(featured).length ? `${availableParts(featured).length}개 파트 · ${levels[featured.difficulty]}` : '팀의 연습 영상을 기다리고 있어요'}))
-      ), el('div', {class: 'hero-art'}, cover(featured, 'hero-cover'), el('span', {class: 'hero-art-label', text: 'MAKE ROOM FOR HARMONY'}))
-    );
-    const practiceHeaderActions = el('div', {style: 'display: flex; gap: 8px; align-items: center;'},
-      button('연습 비우기', confirmClearPractice, 'text-button danger-text', 'close', {title: '현재 연습 중인 영상을 모두 비웁니다'}),
-      button('모두 보기', () => { state.filters = {query: '', status: 'practice', category: '', difficulty: '', part: '', mastery: ''}; navigate({tab: 'songs'}); }, 'text-button', 'arrow')
-    );
-    app.append(section('지금 연습 중', `${practicing.length}곡의 하모니를 완성해 가고 있어요`, hero, practiceHeaderActions));
-    if (practicing.length > 1) app.append(songGrid(practicing.slice(1, 5), undefined, undefined, {carousel: true}));
-  }
-  const mine = hasMyIdentity ? state.songs.filter(song => availableParts(song).includes(songMyPart(song))) : [];
-  const myTitleText = state.myName
-    ? `${state.myName}님의 맞춤 파트${state.myPart ? ` · 기본 ${PARTS[state.myPart]}` : ''}`
-    : state.myPart
-      ? `내 파트 · ${PARTS[state.myPart]}`
-      : '내 목소리를 찾아보세요';
-  const myDescText = state.myName
-    ? `${state.myName}님 담당 파트 영상이 등록된 ${mine.length}곡을 바로 연습할 수 있어요.`
-    : state.myPart
-      ? `${PARTS[state.myPart]} 영상이 등록된 ${mine.length}곡을 바로 연습할 수 있어요.`
-      : '단원 이름(나는 누구?)이나 기본 파트를 설정하면 내 연습 영상이 먼저 보여요.';
-  const myPanel = el('div', {class: 'quick-panel sage'},
-    el('div', {class: 'quick-panel-title'}, icon('mic'), el('h3', {text: myTitleText})),
-    el('p', {text: myDescText}),
-    button(hasMyIdentity ? '내 파트 곡 보기' : '내 파트 설정하기', () => {
-      if (!hasMyIdentity) {
-        navigate({tab: 'settings'});
-      } else if (state.myName) {
-        state.filters = {query: state.myName, status: '', category: '', difficulty: '', part: '', mastery: ''};
-        navigate({tab: 'songs'});
-      } else {
-        state.filters = {query: '', status: '', category: '', difficulty: '', part: state.myPart, mastery: ''};
-        navigate({tab: 'songs'});
-      }
-    }, 'button secondary', 'arrow')
-  );
-
-  const randomPanel = el('div', {class: 'quick-panel sand'});
-  function updateRandom() {
-    randomPanel.replaceChildren(el('div', {class: 'quick-panel-title'}, icon('shuffle'), el('h3', {text: '오늘은 어떤 곡을 불러볼까요?'})));
-    if (state.random) {
-      randomPanel.append(el('div', {class: 'random-result'}, cover(state.random, 'recent-art'), el('div', {}, el('strong', {text: state.random.title}), el('p', {text: state.random.artist}))), button('파트 선택 및 연습', () => openSong(state.random), 'button primary', 'play'));
-    } else randomPanel.append(el('p', {text: '익숙한 곡도, 새로운 곡도. 가볍게 한 곡 골라보세요.'}));
-    randomPanel.append(button(state.random ? '다른 곡 뽑기' : '랜덤 곡 선택', () => {
-      const candidates = state.songs.filter(song => songMyPart(song) ? availableParts(song).includes(songMyPart(song)) : availableParts(song).length);
-      if (!candidates.length) { toast(hasMyIdentity ? '내 파트 영상이 등록된 곡이 없습니다.' : '아직 등록된 연습 영상이 없습니다.'); return; }
-      state.random = candidates[Math.floor(Math.random() * candidates.length)]; updateRandom();
-    }, 'button secondary', 'shuffle'));
-  }
-  updateRandom();
-  app.append(section('내 파트 맞춤 연습', hasMyIdentity ? '내 파트 곡과 오늘의 랜덤 추천을 한눈에' : '이름이나 기본 파트를 설정하고 가볍게 시작해 보세요', el('div', {class: 'quick-grid'}, myPanel, randomPanel)));
-
-  const recentHeaderActions = el('div', {style: 'display: flex; gap: 8px; align-items: center;'},
-    recentItems.length ? button('최근 연습 비우기', confirmClearRecent, 'text-button danger-text', 'close', {title: '최근 연습한 곡 목록을 모두 비웁니다'}) : null,
-    button('모두 보기', () => navigate({tab: 'recent'}), 'text-button', 'arrow')
-  );
-  app.append(section('최근 연습', '마지막으로 부르던 파트부터 이어서', recentList(3), recentHeaderActions));
-
-  app.append(section('연습 라이브러리', `${state.songs.length}곡, 하나의 연습실`, songGrid(state.songs.slice(0, 4), undefined, undefined, {carousel: true}), button('아카라카 연습실 바로가기', () => navigate({tab: 'songs'}), 'text-button', 'arrow')));
-
-  const archivePanel = el('div', {class: 'quick-panel sage', style: 'margin-top: 16px;'},
-    el('div', {class: 'quick-panel-title'}, icon('academic'), el('h3', {text: '아카라카 라운지 & 아카이브'})),
-    el('p', {class: 'home-archive-summary', text: homeArchiveSummaryText()}),
-    el('div', {style: 'display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;'},
-      button('✨ 아카펠라 감상', () => navigate({tab: 'appreciation'}), 'button secondary small', 'sparkles'),
-      button('🎬 공연 아카이브', () => navigate({tab: 'stage', view: 'live'}), 'button secondary small', 'stage'),
-      button('🎼 악보 창고', () => navigate({tab: 'scores'}), 'button secondary small', 'document'),
-      button('📷 우리들의 기록', () => navigate({tab: 'memories'}), 'button secondary small', 'camera'),
-      button('🎙️ 연습 일지 & 피드백', () => navigate({tab: 'rehearsal'}), 'button secondary small', 'notes'),
-      button('🎥 연습 영상', () => navigate({tab: 'practiceVideos'}), 'button secondary small', 'video'),
-      button('🎓 교육 자료', () => navigate({tab: 'education'}), 'button secondary small', 'academic')
+  const openSongs = (status) => {
+    state.filters = {query: '', status, category: '', difficulty: '', part: '', mastery: ''};
+    navigate({tab: 'songs'});
+  };
+  app.append(el('section', {class: 'home-find', 'aria-label': '곡 찾기'},
+    searchBar(true),
+    el('div', {class: 'home-find-actions'},
+      hasMyIdentity ? button('내 파트 곡', () => openSongs('mine'), 'button primary', 'mic') : null,
+      button(`전체 ${state.songs.length}곡`, () => openSongs(''), `button ${hasMyIdentity ? 'secondary' : 'primary'}`, 'library'),
+      state.favorites.size ? button('즐겨찾기', () => openSongs('favorite'), 'button secondary', 'heart') : null
     )
-  );
-  app.append(section('아카라카 아카이브', '함께 부르고 함께 나눈 모든 기록과 배움', archivePanel));
+  ));
+  if (isPastStage) {
+    app.append(el('details', {class: 'practice-accordion home-past-stage'},
+      el('summary', {class: 'practice-accordion-summary'},
+        el('span', {class: 'practice-accordion-title'}, icon('stage'), el('strong', {text: `지난 공연 · ${upcoming.dataset.stageTitle}`})),
+        el('span', {class: 'practice-accordion-chevron', 'aria-hidden': 'true'}, icon('chevron-down'))
+      ),
+      el('div', {class: 'practice-accordion-body'}, upcoming)
+    ));
+  }
 }
 
-function renderBrowse(favoritesOnly = false) {
+function renderBrowse() {
   const pageHeading = el('div', {class: 'page-heading'},
-    el('div', {class: 'section-heading'},
+    el('div', {class: 'page-heading-row'},
       el('div', {},
-        el('p', {class: 'eyebrow', text: favoritesOnly ? 'YOUR FAVORITES' : 'ACARACA PRACTICE ROOM'}),
-        el('h1', {text: favoritesOnly ? '자꾸 부르고 싶은 곡' : '아카라카 연습실'}),
-        el('p', {text: favoritesOnly ? '마음에 담아둔 곡을 한곳에서 만나보세요.' : '곡, 아티스트, 파트를 검색하고 나에게 맞는 연습을 찾아보세요.'})
+        el('p', {class: 'eyebrow', text: 'ACARACA PRACTICE ROOM'}),
+        el('h1', {text: '연습실'}),
+        el('p', {text: '곡을 고르면 파트별 연습을 바로 시작할 수 있어요.'})
       ),
-      !favoritesOnly && button('+ 새 곡 / 영상 추가', () => openAdmin('./admin.html?action=new'), 'button primary small')
+      button('+ 새 곡 / 영상 추가', () => openAdmin('./admin.html?action=new'), 'button primary small manage-only')
     )
   );
   app.append(pageHeading);
   const filterContainer = el('div', {class: 'filter-panel'});
   const results = el('div', {id: 'song-results', 'aria-live': 'polite'});
-  const base = () => favoritesOnly ? state.songs.filter(song => state.favorites.has(song.id)) : state.songs;
+  const hasMyIdentity = Boolean(state.myName || state.myPart);
+  if (state.filters.status === 'mine' && !hasMyIdentity) state.filters.status = '';
+  // '내 파트'·'최근 연습'은 이 기기의 기록으로 고르고, 나머지 조건은 filterSongs가 처리한다.
+  const base = () => {
+    if (state.filters.status === 'mine') return state.songs.filter(song => availableParts(song).includes(songMyPart(song)));
+    if (state.filters.status === 'recent') {
+      const ids = new Set(validRecent().map(record => record.songId));
+      return state.songs.filter(song => ids.has(song.id));
+    }
+    return state.songs;
+  };
   const hasDetailFilter = () => Boolean(state.filters.part || state.filters.category || state.filters.mastery);
   if (hasDetailFilter()) state.browseFilterOpen = true;
 
   function updateResults() {
-    const filtered = filterSongs(base(), {...state.filters, favorites: [...state.favorites], progress: state.progress});
+    const filtered = filterSongs(base(), {...state.filters, status: state.filters.status === 'favorite' ? 'favorite' : '', favorites: [...state.favorites], progress: state.progress});
     const matches = sortSongs(filtered, state.browseSort, {progress: state.progress, recent: state.recent});
     const active = Object.values(state.filters).filter(value => String(value).trim()).length;
-    const summary = el('div', {class: 'filter-summary'}, el('span', {}, el('strong', {text: String(matches.length)}), '곡', active ? ` · 필터 ${active}개 적용` : ''), active && button('필터 초기화', () => {
+    const status = state.filters.status;
+    const summary = el('div', {class: 'filter-summary'}, el('span', {}, el('strong', {text: String(matches.length)}), '곡', active ? ` · 필터 ${active}개 적용` : ''), active ? button('필터 초기화', () => {
       state.filters = {query: '', status: '', category: '', difficulty: '', part: '', mastery: ''};
       const sf = document.getElementById('song-search');
       if (sf) sf.value = '';
       updateFilters();
       updateResults();
-    }, 'text-button', 'close'));
-    results.replaceChildren(el('h2', {class: 'sr-only', text: favoritesOnly ? '즐겨찾기 곡 목록' : '곡 검색 결과'}), summary, songGrid(matches,
-      favoritesOnly && !state.favorites.size ? '즐겨찾기가 아직 없어요' : '찾는 곡이 없어요', favoritesOnly && !state.favorites.size ? '곡의 하트 버튼을 눌러 즐겨찾기에 담아보세요.' : '다른 검색어를 입력하거나 필터를 초기화해 보세요.'));
+    }, 'text-button', 'close') : null, status === 'recent' && validRecent().length ? button('최근 연습 비우기', confirmClearRecent, 'text-button danger-text', 'trash') : null);
+    const matchIds = new Set(matches.map(song => song.id));
+    const list = status === 'recent'
+      ? recentList(validRecent().filter(record => matchIds.has(record.songId)))
+      : songGrid(matches,
+        status === 'favorite' && !state.favorites.size ? '즐겨찾기가 아직 없어요' : '찾는 곡이 없어요',
+        status === 'favorite' && !state.favorites.size ? '곡의 하트 버튼을 눌러 즐겨찾기에 담아보세요.' : '다른 검색어를 입력하거나 필터를 초기화해 보세요.');
+    results.replaceChildren(el('h2', {class: 'sr-only', text: '곡 목록'}), summary, list);
   }
 
   function updateFilters() {
-    const statusOptions = [['', '전체'], ['practice', '현재 연습'], ['complete', '완료'], ['favorite', '즐겨찾기']];
+    const statusOptions = [['', '전체'], hasMyIdentity && ['mine', '내 파트'], ['favorite', '즐겨찾기'], ['recent', '최근 연습']].filter(Boolean);
     const sortOptions = [
       ['', '기본 순서'],
       ['mastery-asc', '덜 익힌 순'],
@@ -1504,7 +1395,9 @@ function renderBrowse(favoritesOnly = false) {
       return el('label', {for: `filter-${key}`}, el('span', {text: label}), select);
     }));
 
-    filterContainer.replaceChildren(toolbarRow, selectsRow);
+    const masterySummary = renderHomeMasterySummary();
+    if (masterySummary) masterySummary.hidden = !state.browseFilterOpen;
+    filterContainer.replaceChildren(...[toolbarRow, selectsRow, masterySummary].filter(Boolean));
   }
   app.append(searchBar(false, updateResults), filterContainer, results); updateFilters(); updateResults();
 }
@@ -1833,6 +1726,8 @@ function renderStage() {
     if (state.route.view === 'archive') state.stageView = 'list';
     else state.stageView = state.route.view;
   } else {
+    // '무대' 메뉴는 큐시트·히스토리만 연다 (공연 영상은 '영상' 메뉴)
+    if (['list', 'cards'].includes(state.stageView)) state.stageView = 'live';
     state.route.view = state.stageView || 'live';
   }
 
@@ -1841,23 +1736,20 @@ function renderStage() {
 
   app.append(
     el('div', {class: 'page-heading stage-page-heading'},
-      el('p', {class: 'eyebrow', text: 'ACARACA STAGE & ARCHIVE'}),
-      el('h1', {text: '공연 아카이브'}),
-      el('p', {text: '실시간 무대 큐시트, 역대 공연 셋리스트 보관함, 감동의 실황 무대 영상을 한곳에서 모아봅니다.'})
+      el('p', {class: 'eyebrow', text: isVideoView ? 'ACARACA STAGE VIDEOS' : 'ACARACA STAGE'}),
+      el('h1', {text: isVideoView ? '공연 영상' : '무대 큐시트'}),
+      el('p', {text: isVideoView ? '아카라카가 무대에서 부른 실황 영상입니다.' : '공연에서 쓰는 큐시트와 지난 공연 셋리스트입니다.'})
     )
   );
 
-  // 1. View Mode Switcher Tabs (3대 핵심 서브뷰)
+  // 1. 큐시트 / 히스토리 전환 (영상 화면에서는 영상 종류 탭을 대신 보여준다)
   const viewTabs = el('div', {class: 'stage-view-tabs', role: 'tablist', 'aria-label': '공연 아카이브 서브 메뉴'},
     button('🎤 무대 큐시트', () => {
       switchStageSubView('live');
     }, `stage-tab-btn${currentView === 'live' ? ' active' : ''}`, null, {role: 'tab', 'aria-selected': String(currentView === 'live')}),
     button('📜 공연 히스토리', () => {
       switchStageSubView('history');
-    }, `stage-tab-btn${currentView === 'history' ? ' active' : ''}`, null, {role: 'tab', 'aria-selected': String(currentView === 'history')}),
-    button('🎬 실황 무대 영상', () => {
-      switchStageSubView('list');
-    }, `stage-tab-btn${isVideoView ? ' active' : ''}`, null, {role: 'tab', 'aria-selected': String(isVideoView)})
+    }, `stage-tab-btn${currentView === 'history' ? ' active' : ''}`, null, {role: 'tab', 'aria-selected': String(currentView === 'history')})
   );
 
   if (currentView === 'live') {
@@ -1879,6 +1771,7 @@ function renderStage() {
   }
 
   app.classList.remove('stage-live-page');
+  if (isVideoView) app.append(renderVideoTabs());
 
   if (currentView === 'history') {
     app.append(el('div', {class: 'stage-controls-panel', style: 'margin-bottom: 16px;'}, viewTabs));
@@ -1939,7 +1832,6 @@ function renderStage() {
 
   const topControls = el('div', {class: 'stage-controls-panel'},
     el('div', {class: 'stage-tabs-row'},
-      viewTabs,
       el('div', {style: 'display: flex; align-items: center; gap: 10px;'},
         viewModeToggle,
         el('div', {class: 'stage-summary-text', id: 'stage-summary-count'})
@@ -2577,7 +2469,6 @@ function renderFeedbackSection(reh, playerInstance, audioCtrl, song = null) {
       ? allFeedbacks
       : allFeedbacks.filter(fb => (fb.part || 'all') === activePartFilter);
 
-    const likedSet = new Set(array(read('liked_feedbacks', [])));
 
     feedHost.replaceChildren(...feedbacks.map(fb => {
       const m = String(Math.floor((fb.time || 0) / 60)).padStart(2, '0');
@@ -2624,18 +2515,6 @@ function renderFeedbackSection(reh, playerInstance, audioCtrl, song = null) {
 
       const timeGroup = hasTime ? el('div', {class: 'feedback-time-group'}, timeNode, loopChip) : null;
 
-      const isLiked = likedSet.has(fb.id);
-      const likeBtn = el('button', {
-        type: 'button',
-        class: `feedback-like-btn${isLiked ? ' liked' : ''}`,
-        'aria-pressed': String(isLiked),
-        title: isLiked ? '공감 취소' : '이 피드백에 공감하기',
-        onclick: () => {
-          toggleFeedbackLike(fb.id);
-          updateFeed();
-        }
-      }, `${isLiked ? '❤️' : '🤍'} 공감 ${fb.likes || 0}`);
-
       return el('div', {class: 'feedback-bubble'},
         el('div', {class: 'feedback-bubble-top'},
           el('span', {class: 'feedback-author'}, `${fb.author} (${partLabelFor(fb.part)})`),
@@ -2643,8 +2522,7 @@ function renderFeedbackSection(reh, playerInstance, audioCtrl, song = null) {
         ),
         el('p', {class: 'feedback-text', text: fb.content}),
         el('div', {class: 'feedback-bottom-row'},
-          el('span', {text: fb.createdAt ? new Date(fb.createdAt).toLocaleDateString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : ''}),
-          likeBtn
+          el('span', {text: fb.createdAt ? new Date(fb.createdAt).toLocaleDateString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'}) : ''})
         )
       );
     }));
@@ -3021,15 +2899,15 @@ function renderRehearsal() {
           el('p', {text: '회차별 런스루, 현장 녹음본을 모니터링하고 단원 누구나 자유롭게 피드백을 남겨요.'})
         ),
         el('div', {style: 'display: flex; gap: 8px; flex-wrap: wrap;'},
-          button('🔴 마이크로 합주 바로 녹음', () => openQuickRecordRehearsalModal(), 'button secondary small', 'mic'),
-          button('+ 연습 일지 & 녹음본 등록', () => openNewRehearsalModal(), 'button primary small', 'plus')
+          button('🔴 마이크로 합주 바로 녹음', () => openQuickRecordRehearsalModal(), 'button secondary small manage-only', 'mic'),
+          button('+ 연습 일지 & 녹음본 등록', () => openNewRehearsalModal(), 'button primary small manage-only', 'plus')
         )
       )
     )
   );
 
   if (!state.rehearsals.length) {
-    app.append(emptyState('등록된 연습 일지가 아직 없어요', '첫 합주 연습 일지와 녹음본을 등록해 보세요.', button('+ 연습 일지 등록하기', () => openNewRehearsalModal(), 'button primary')));
+    app.append(emptyState('등록된 연습 일지가 아직 없어요', '첫 합주 연습 일지와 녹음본을 등록해 보세요.', button('+ 연습 일지 등록하기', () => openNewRehearsalModal(), 'button primary manage-only')));
     return;
   }
 
@@ -3152,7 +3030,7 @@ function renderRehearsal() {
         mediaBox.append(audioCtrl.element);
         mediaBox.append(
           el('div', {style: 'display: flex; justify-content: flex-end; margin-top: 8px; margin-bottom: 12px;'},
-            button('📁 녹음본 교체', () => openAttachMediaModal(reh), 'button ghost small', 'upload')
+            button('📁 녹음본 교체', () => openAttachMediaModal(reh), 'button ghost small manage-only', 'upload')
           )
         );
       } else if (hasLocalVideo) {
@@ -3180,7 +3058,7 @@ function renderRehearsal() {
         mediaBox.append(videoEl);
         mediaBox.append(
           el('div', {style: 'display: flex; justify-content: flex-end; margin-top: 8px; margin-bottom: 12px;'},
-            button('📁 녹음본/영상 교체', () => openAttachMediaModal(reh), 'button ghost small', 'upload')
+            button('📁 녹음본/영상 교체', () => openAttachMediaModal(reh), 'button ghost small manage-only', 'upload')
           )
         );
       } else if (reh.video?.url) {
@@ -3190,7 +3068,7 @@ function renderRehearsal() {
         rehearsalPlayers.push(ytPlayer);
         mediaBox.append(
           el('div', {style: 'display: flex; justify-content: flex-end; margin-top: 8px; margin-bottom: 12px;'},
-            button('📁 녹음본/영상 교체', () => openAttachMediaModal(reh), 'button ghost small', 'upload')
+            button('📁 녹음본/영상 교체', () => openAttachMediaModal(reh), 'button ghost small manage-only', 'upload')
           )
         );
       } else {
@@ -3199,7 +3077,7 @@ function renderRehearsal() {
             el('div', {style: 'font-size: 28px; margin-bottom: 6px;'}, '🎙️'),
             el('h3', {style: 'font-size: 15px; font-weight: 700; margin-bottom: 4px;'}, '연습 녹음본을 올려보세요'),
             el('p', {style: 'font-size: 12px; color: var(--muted); margin-bottom: 14px;'}, '컴퓨터의 녹음 파일(.mp3, .m4a, .wav 등)을 올리면 바로 메인 음원으로 재생되며 아래 구간별 피드백과 싱크를 맞출 수 있습니다.'),
-            button('🎙️ 내 컴퓨터에서 녹음본 파일 올리기', () => openAttachMediaModal(reh), 'button primary small', 'music')
+            button('🎙️ 내 컴퓨터에서 녹음본 파일 올리기', () => openAttachMediaModal(reh), 'button primary small manage-only', 'music')
           )
         );
       }
@@ -3431,7 +3309,7 @@ function loadArchivePages() {
   if (archivePagesModule) return Promise.resolve(archivePagesModule);
   if (!archivePagesPromise) {
     archivePagesPromise = importLazy('./archivePages.js').then((mod) => {
-      mod.bindApp({ app, state, activePlayers, navigate, openSong, isProtectedAuthorized, openProtectedAuthDialog, renderProtectedLockScreen, openUploadScoreModal, openOrDownloadScore, openPitchPipe, render });
+      mod.bindApp({ app, state, activePlayers, navigate, openSong, isProtectedAuthorized, openProtectedAuthDialog, renderProtectedLockScreen, renderVideoTabs, openUploadScoreModal, openOrDownloadScore, openPitchPipe, render });
       archivePagesModule = mod;
       return mod;
     }).catch((error) => {
@@ -4034,13 +3912,13 @@ function renderPlayerController(player, song, part) {
   );
 
   const speedOptions = [
-    { rate: 0.75, label: '0.75x 느리게' },
+    { rate: 0.75, label: '0.75x' },
     { rate: 0.9, label: '0.9x' },
-    { rate: 1.0, label: '1.0x 보통' },
-    { rate: 1.25, label: '1.25x 빠르게' }
+    { rate: 1.0, label: '1.0x' },
+    { rate: 1.25, label: '1.25x' }
   ];
   const speedGroup = el('div', {class: 'practice-speed-group'},
-    el('span', {class: 'practice-speed-label', text: '재생 배속:'}),
+    el('span', {class: 'practice-speed-label', text: '속도'}),
     ...speedOptions.map(opt => {
       const chip = el('button', {
         type: 'button',
@@ -4059,11 +3937,7 @@ function renderPlayerController(player, song, part) {
     })
   );
 
-  const landscapeBtn = button('가로 확대', () => player.toggleLandscape?.(), 'text-button practice-pitch-btn', 'presentation', {'aria-label': '영상 가로로 확대해서 크게 보기'});
-  const pocketBtn = button('화면 절전', () => player.enterPocketMode?.(), 'text-button practice-pitch-btn', 'eye', {'aria-label': '화면 잠금 및 주머니 절전 모드'});
-  const pitchBtn = button('첫 음 잡기 (피치파이프)', () => openPitchPipe(song?.bpm), 'text-button practice-pitch-btn', 'music');
-  const subrowRight = el('div', {style: 'display: flex; gap: 8px; align-items: center; flex-wrap: wrap;'}, landscapeBtn, pocketBtn, pitchBtn);
-  const subrow = el('div', {class: 'practice-subrow'}, speedGroup, subrowRight);
+  const subrow = el('div', {class: 'practice-subrow'}, speedGroup);
 
   // --- A-B Section Loop (구간 반복 연습) ---
   const loopStatusBadge = el('span', {class: 'loop-status-badge', text: '구간 미설정'});
@@ -4388,11 +4262,13 @@ function renderPlayerController(player, song, part) {
     write('bigPracticeMode', on);
     if (on && !isWakeLockActive()) await requestWakeLock();
   }
-  const bigModeBtn = button('큰 버튼 모드', () => setBigMode(bigBar.hidden), 'button secondary small big-mode-toggle', 'presentation', {'aria-pressed': 'false', 'aria-label': '큰 버튼 연습 모드 (화면 켜짐 유지)'});
+  const bigModeBtn = button('큰 버튼 모드', () => setBigMode(bigBar.hidden), 'button secondary big-mode-toggle', 'presentation', {'aria-pressed': 'false', 'aria-label': '큰 버튼 연습 모드 (화면 켜짐 유지)'});
 
   const panel = el('div', {class: 'practice-controller-panel', role: 'region', 'aria-label': '연습 플레이어 컨트롤러'},
-    el('div', {class: 'big-mode-row'}, bigModeBtn), controlRow, subrow, loopAccordion
+    controlRow, subrow, loopAccordion
   );
+  // '큰 버튼 모드'는 연습 화면의 '도구 더보기' 안에 놓는다
+  panel.bigModeButton = bigModeBtn;
   // 고정 바는 body에 붙여야 부모 transform 영향 없이 화면 하단에 고정됨
   document.querySelectorAll('.big-practice-bar').forEach(n => n.remove());
   document.body.append(bigBar);
@@ -4424,57 +4300,57 @@ function renderDetail(song) {
   const songAppreciations = getAppreciationForSong(state.appreciation, song.id);
 
   app.append(button('목록으로', () => navigate({tab: 'songs'}), 'text-button back-button', 'back'));
-  const detail = el('div', {class: 'detail-layout no-cover'},
-    el('div', {class: 'detail-content'}, el('p', {class: 'eyebrow', text: 'FIND YOUR VOICE'}), el('h1', {text: song.title}), el('p', {class: 'detail-artist', text: song.artist || '아티스트 미등록'}),
-      el('div', {class: 'detail-meta'}, [song.category, levels[song.difficulty], song.arrangement, song.duration ? `⏱ ${song.duration}` : null, song.bpm ? `♩=${song.bpm} BPM` : null, statuses[song.status]].filter(Boolean).map(text => el('span', {class: 'badge', text}))),
-      song.openingCue ? el('p', {class: 'detail-opening-cue', text: `🎤 첫 소절 큐: "${song.openingCue}"`}) : null,
-      el('div', {class: 'tag-list'}, array(song.tags).map(tag => el('span', {class: 'tag', text: `#${tag}`}))),
-      el('div', {class: 'detail-actions'},
-        favoriteButton(song),
-        button(song.status === 'practice' ? '현재 연습에서 비우기' : '현재 연습에 추가', () => togglePracticeStatus(song), song.status === 'practice' ? 'button secondary' : 'button primary', song.status === 'practice' ? 'close' : 'plus'),
-        button('QR 코드', () => showQR(song), 'button secondary', 'qr'),
-        button('곡 공유', () => share(song), 'button secondary', 'share'),
-        button('영상 / 정보 수정', () => openAdmin(`./admin.html?song=${encodeURIComponent(song.id)}`), 'button secondary', 'external'),
-        songScores.length ? button(`악보 창고 (${songScores.length})`, () => {
-          state.scoreFilters.songId = song.id;
-          navigate({tab: 'scores'});
-        }, 'button secondary', 'document') : null,
-        songPerformances.length ? button(`무대 영상 (${songPerformances.length})`, () => navigate({tab: 'stage'}), 'button secondary', 'stage') : null,
-        songRehearsals.length ? button(`연습 일지 & 피드백 (${songRehearsals.length})`, () => {
-          state.rehearsalFilters = { query: '', songId: song.id };
-          navigate({tab: 'rehearsal'});
-        }, 'button secondary', 'notes') : null,
-        songAppreciations.length ? button(`감상 레퍼런스 (${songAppreciations.length})`, () => {
-          state.appreciationFilters.query = song.title;
-          navigate({tab: 'appreciation'});
-        }, 'button secondary', 'video') : null
-      )
-    )
-  );
-  app.append(detail);
-  app.append(renderMasteryControlPanel(song));
+  // 곡을 열면 바로 연습할 수 있게 제목 → 내 파트 → 파트 선택 → 첫 음 순서로 보여준다.
+  app.append(el('div', {class: 'song-head'},
+    el('div', {class: 'song-head-copy'},
+      el('h1', {text: song.title}),
+      el('p', {class: 'detail-artist', text: [song.artist || '아티스트 미등록', song.arrangement, song.duration, song.bpm ? `♩=${song.bpm}` : null].filter(Boolean).join(' · ')})
+    ),
+    favoriteButton(song)
+  ));
   const myPartHere = songMyPart(song);
-  if (myPartHere && parts.includes(myPartHere)) app.append(el('section', {class: 'my-part-callout'}, el('p', {class: 'eyebrow', text: 'MY PART'}), button(`${PARTS[myPartHere]}${song.partNames?.[myPartHere] ? ` · ${song.partNames[myPartHere]}` : ''} 바로 연습`, () => startPractice(song, myPartHere), 'button primary', 'play')));
+  if (myPartHere && parts.includes(myPartHere)) app.append(button([
+    icon('play'),
+    el('span', {class: 'my-part-start-copy'},
+      el('strong', {text: '내 파트 바로 연습'}),
+      el('span', {text: `${PARTS[myPartHere]}${song.partNames?.[myPartHere] ? ` · ${song.partNames[myPartHere]}` : ''}`})
+    )
+  ], () => startPractice(song, myPartHere), 'button primary my-part-start'));
   // 내 파트를 맨 앞에, 카드마다 담당자 이름과 첫 음 표시
   const orderedParts = myPartHere && parts.includes(myPartHere) ? [myPartHere, ...parts.filter(p => p !== myPartHere)] : parts;
-  const partsSection = section('파트를 선택해 주세요', '내 목소리를 하나씩 쌓아가요', parts.length ? el('div', {class: 'part-grid'}, orderedParts.map(part => {
+  const partsSection = section('파트 선택', '', parts.length ? el('div', {class: 'part-grid'}, orderedParts.map(part => {
     const singer = song.partNames?.[part];
     const first = part === 'full' ? null : parseNoteString(getTransposedPartNote(song, part));
     const isMine = part === myPartHere;
     return button(
       [el('strong', {text: PARTS[part]}),
         singer ? el('span', {class: 'part-singer', text: singer}) : null,
-        el('span', {class: 'part-subtitle', text: isMine ? 'MY PART · 바로 연습' : part === 'full' ? '모든 목소리를 함께' : '파트별 연습'}),
+        el('span', {class: 'part-subtitle', text: isMine ? '내 파트' : part === 'full' ? '모든 목소리를 함께' : '파트별 연습'}),
         first ? el('span', {class: 'part-first-note', 'data-part-first-note': part, text: `첫 음 ${first.displayNote}`}) : null,
         icon('play')],
       () => startPractice(song, part), `part-button${isMine ? ' my-part' : ''}`,
       null, {'aria-label': `${PARTS[part]}${singer ? ` ${singer}` : ''} ${isMine ? '내 파트 ' : ''}연습 시작${first ? `, 첫 음 ${first.displayNote}` : ''}`}
     );
-  })) : emptyState('아직 등록된 연습 영상이 없습니다.', '데이터 편집기에서 파트별 YouTube 주소를 등록해 주세요.', button('영상 등록하기', () => openAdmin(`./admin.html?song=${encodeURIComponent(song.id)}`), 'button secondary')),
-  button('+ 영상 추가 / 수정', () => openAdmin(`./admin.html?song=${encodeURIComponent(song.id)}`), 'text-button', 'external'));
+  })) : emptyState('아직 등록된 연습 영상이 없습니다.', '관리 모드를 켜면 파트별 영상을 등록할 수 있어요.', button('영상 등록하기', () => openAdmin(`./admin.html?song=${encodeURIComponent(song.id)}`), 'button secondary manage-only')),
+  button('+ 영상 추가 / 수정', () => openAdmin(`./admin.html?song=${encodeURIComponent(song.id)}`), 'text-button manage-only', 'external'));
+
   app.append(partsSection);
   // 파트 선택 바로 아래에 파트별 첫 음
   app.append(renderStartingPitchPanel(song, myPartHere || null));
+  app.append(el('div', {class: 'detail-actions song-links', role: 'group', 'aria-label': '이 곡의 자료와 공유'},
+    songPerformances.length ? button(`공연 영상 (${songPerformances.length})`, () => navigate({tab: 'stage', view: 'list'}), 'button secondary', 'stage') : null,
+    songRehearsals.length ? button(`연습 일지 (${songRehearsals.length})`, () => {
+      state.rehearsalFilters = { query: '', songId: song.id };
+      navigate({tab: 'rehearsal'});
+    }, 'button secondary', 'notes') : null,
+    songAppreciations.length ? button(`감상 영상 (${songAppreciations.length})`, () => {
+      state.appreciationFilters.query = song.title;
+      navigate({tab: 'appreciation'});
+    }, 'button secondary', 'video') : null,
+    button('곡 공유', () => share(song), 'button secondary', 'share'),
+    button('QR 코드', () => showQR(song), 'button secondary', 'qr'),
+    button('영상 / 정보 수정', () => openAdmin(`./admin.html?song=${encodeURIComponent(song.id)}`), 'button secondary manage-only', 'external')
+  ));
 
   if (songScores.length) {
     app.append(section('이 곡의 악보', '총보 및 파트보 악보를 바로 열람하거나 다운로드하세요.',
@@ -4526,6 +4402,10 @@ function renderDetail(song) {
   const invalid = Object.entries(object(song.videos)).filter(([, media]) => media?.url?.trim() && !parseYouTube(media).ok);
   if (invalid.length) app.append(el('p', {class: 'notice warning', text: `${invalid.map(([part]) => PARTS[part] || part).join(', ')} 영상 주소를 확인해 주세요. 올바른 YouTube 주소가 아니어서 연습 버튼을 표시하지 않았습니다.`}));
   app.append(section('연습 메모', '우리 팀이 기억해 두면 좋은 것들', el('div', {class: 'memo-panel', text: song.memo || '아직 등록된 메모가 없어요.'})));
+  if (song.openingCue) app.append(el('p', {class: 'detail-opening-cue', text: `🎤 첫 소절 큐: "${song.openingCue}"`}));
+  app.append(renderMasteryControlPanel(song));
+  const tags = [song.category, levels[song.difficulty], ...array(song.tags).map(tag => `#${tag}`)].filter(Boolean);
+  if (tags.length) app.append(el('div', {class: 'tag-list'}, tags.map(text => el('span', {class: 'tag', text}))));
 }
 
 async function share(song, part = null) {
@@ -5031,27 +4911,12 @@ function renderPractice(song, part, record = true) {
       'aria-label': '실시간 음정 튜너 및 합주 메트로놈 열기',
       onclick: () => openPitchPipe(song.bpm)
     }, icon('music'), el('span', {text: '튜너·박자'})),
-    el('button', {
-      type: 'button',
-      class: 'practice-quick-btn',
-      'aria-label': '화면 잠금 및 주머니 절전 모드',
-      onclick: () => {
-        if (state.player && !state.player.isMounted()) {
-          state.player.play();
-        }
-        enterPocketMode({
-          title: `${song.title} (${PARTS[part]})`,
-          partLabel: `${song.artist || 'AcaRaca'} · 포켓 절전 모드`
-        });
-        toast('🔒 화면 절전 모드가 켜졌습니다. 화면을 두 번 탭하면 잠금이 해제됩니다.');
-      }
-    }, icon('eye'), el('span', {text: '포켓 절전'})),
     favActionBtn
   );
 
   const secondaryToolButtons = [
     button('처음부터', () => state.player?.restart(), 'button secondary', 'clock'),
-    button('가로 확대', () => state.player?.toggleLandscape?.(), 'button secondary', 'presentation', {'aria-label': '영상 가로로 확대해서 크게 보기'}),
+    controller.bigModeButton,
     button('화면 켜짐 유지', async () => {
       if (isWakeLockActive()) {
         await releaseWakeLock();
@@ -5072,8 +4937,8 @@ function renderPractice(song, part, record = true) {
       state.scoreFilters.songId = song.id;
       navigate({tab: 'scores'});
     }, 'button secondary', 'document') : null,
-    button('영상 수정', () => openAdmin(`./admin.html?song=${encodeURIComponent(song.id)}`), 'button secondary', 'external'),
-    songPerformances.length ? button('무대 실황', () => navigate({tab: 'stage'}), 'button secondary', 'stage', {'aria-label': '이 곡의 무대 실황 영상 보기'}) : null,
+    button('영상 수정', () => openAdmin(`./admin.html?song=${encodeURIComponent(song.id)}`), 'button secondary manage-only', 'external'),
+    songPerformances.length ? button('공연 영상', () => navigate({tab: 'stage', view: 'list'}), 'button secondary', 'stage', {'aria-label': '이 곡의 무대 실황 영상 보기'}) : null,
     songRehearsals.length ? button('연습 일지 & 피드백', () => {
       state.rehearsalFilters = { query: '', songId: song.id };
       navigate({tab: 'rehearsal'});
@@ -5084,14 +4949,16 @@ function renderPractice(song, part, record = true) {
     el('summary', {class: 'practice-accordion-summary'},
       el('span', {class: 'practice-accordion-title'},
         icon('more'),
-        el('strong', {text: '보조 도구 더보기 (공유 · QR · 아카이브 · 설정)'}),
-        el('span', {class: 'practice-accordion-badge', text: `${secondaryToolButtons.length}개`})
+        el('span', {class: 'practice-more-copy'},
+          el('strong', {text: '도구 더보기'}),
+          el('span', {text: '악보 · 튜너 · 전체 첫 음 · 녹음 · 메모 · 공유'}))
       ),
       el('span', {class: 'practice-accordion-chevron', 'aria-hidden': 'true'}, icon('chevron-down'))
     ),
-    el('div', {class: 'practice-accordion-body'},
-      el('div', {class: 'player-actions'}, ...secondaryToolButtons)
-    )
+    el('div', {class: 'practice-accordion-body'}, ...[
+      primaryActions, startingPitchPanel, partSyncBar, voiceRecorderPanel, personalNotePanel, masteryPanel,
+      el('div', {class: 'player-actions'}, ...secondaryToolButtons), shortcutHint
+    ].filter(Boolean))
   );
   const switches = el('div', {class: 'part-switcher'}, button('이전 파트', () => switchPartAtSameTime(parts[index - 1]), 'button secondary', 'back', {disabled: index <= 0}),
     el('span', {text: `${Math.max(index + 1, 1)} / ${Math.max(parts.length, 1)} 파트`}), button('다음 파트', () => switchPartAtSameTime(parts[index + 1]), 'button secondary', 'arrow', {disabled: index < 0 || index >= parts.length - 1}));
@@ -5125,6 +4992,7 @@ function renderPractice(song, part, record = true) {
           else openPitchPipe(song.bpm);
         }, 'button primary small practice-first-note-play'),
         button('전체 파트 첫 음 ↓', () => {
+          moreToolsDrawer.open = true;
           startingPitchPanel?.scrollIntoView?.({behavior: 'smooth', block: 'start'});
         }, 'button secondary small practice-first-note-more')
       )
@@ -5132,7 +5000,7 @@ function renderPractice(song, part, record = true) {
 
   if (abSwitcher) app.append(abSwitcher);
   if (setlistNav) app.append(setlistNav);
-  app.append(...[firstNoteStrip, playerLayout, controller, primaryActions, startingPitchPanel, partSyncBar, shortcutHint, masteryPanel, voiceRecorderPanel, personalNotePanel, moreToolsDrawer, switches].filter(Boolean));
+  app.append(...[firstNoteStrip, playerLayout, controller, switches, moreToolsDrawer].filter(Boolean));
 }
 
 function renderSettings() {
@@ -5153,11 +5021,11 @@ function renderSettings() {
     baritone: 'Baritone (바리톤)', bass: 'Bass (베이스)', vp: 'Vocal Percussion',
   };
   partPanel.append(el('div', {class: 'setting-options'}, Object.entries(longNames).map(([part, fullName]) => button([el('strong', {text: PARTS[part]}), el('span', {text: fullName})], () => {
-    state.myPart = part; state.random = null; write('myPart', part); refreshChrome();
+    state.myPart = part; write('myPart', part); refreshChrome();
     for (const node of partPanel.querySelectorAll('[data-part]')) { node.classList.toggle('active', node.dataset.part === part); node.setAttribute('aria-pressed', String(node.dataset.part === part)); }
     toast(`${PARTS[part]}를 내 파트로 설정했어요.`);
   }, `choice-button${state.myPart === part ? ' active' : ''}`, null, {'data-part': part, 'aria-pressed': String(state.myPart === part)}))));
-  partPanel.append(button('기본 파트 선택 해제', () => { state.myPart = ''; state.random = null; remove('myPart'); render(); toast('기본 파트 선택을 해제했어요.'); }, 'text-button'));
+  partPanel.append(button('기본 파트 선택 해제', () => { state.myPart = ''; remove('myPart'); render(); toast('기본 파트 선택을 해제했어요.'); }, 'text-button'));
   const themePanel = el('section', {class: 'settings-panel'}, icon('sun'), el('h2', {text: '화면 테마'}), el('p', {text: '지금 연습하기 편한 밝기를 선택하세요.'}));
   themePanel.append(el('div', {class: 'theme-options'}, [['system', '기기 설정'], ['light', '라이트'], ['dark', '다크']].map(([value, label]) => button(label, () => {
     theme = value; write('theme', theme); applyTheme();
@@ -5216,7 +5084,22 @@ function renderSettings() {
       button('📖 모바일 백그라운드 완벽 사용 팁', () => openBackgroundGuideModal(), 'button ghost', 'sparkles')
     )
   );
-  const dataPanel = el('section', {class: 'settings-panel'}, icon('library'), el('h2', {text: '연습 자료 관리'}), el('p', {text: '새 곡과 파트 영상을 등록하려면 데이터 편집기를 이용하세요.'}), button('데이터 편집기 열기', () => openAdmin('./admin.html'), 'button secondary', 'external'));
+  const manageBtn = button(state.manageMode ? '켜짐' : '꺼짐', () => {
+    state.manageMode = !state.manageMode;
+    write('manageMode', state.manageMode);
+    applyManageMode();
+    manageBtn.textContent = state.manageMode ? '켜짐' : '꺼짐';
+    manageBtn.className = `button small ${state.manageMode ? 'primary' : 'secondary'}`;
+    manageBtn.setAttribute('aria-pressed', String(state.manageMode));
+    toast(state.manageMode ? '관리 모드를 켰어요. 곡 추가·수정·올리기 버튼이 보입니다.' : '관리 모드를 껐어요. 연습에 필요한 버튼만 보입니다.');
+  }, `button small ${state.manageMode ? 'primary' : 'secondary'}`, null, {'aria-pressed': String(state.manageMode), 'aria-label': '관리 모드 켜기 또는 끄기'});
+  const dataPanel = el('section', {class: 'settings-panel'}, icon('library'), el('h2', {text: '관리 모드'}), el('p', {text: '곡과 영상, 악보를 추가하거나 고칠 때만 켜세요.'}),
+    el('div', {class: 'setting-toggle-card'},
+      el('div', {class: 'setting-toggle-info'},
+        el('strong', {text: '추가 · 수정 · 올리기 버튼 보이기'}),
+        el('p', {text: '이 휴대폰(기기)에만 적용돼요.'})),
+      manageBtn),
+    button('데이터 편집기 열기', () => openAdmin('./admin.html'), 'button secondary manage-only', 'external'));
   const backupFileInput = el('input', {
     type: 'file',
     accept: '.json,application/json',
@@ -5257,14 +5140,8 @@ function renderSettings() {
           if (state.myName) write('myName', state.myName);
           else remove('myName');
         }
-        if (raw.statusOverrides) {
-          write('statusOverrides', raw.statusOverrides);
-          state.songs.forEach(song => {
-            song.status = raw.statusOverrides[song.id] || song._defaultStatus || song.status;
-          });
-        }
         const listKeys = {
-          customRehearsals: 'custom_rehearsals', teamFeedbacks: 'team_feedbacks', likedFeedbacks: 'liked_feedbacks',
+          customRehearsals: 'custom_rehearsals', teamFeedbacks: 'team_feedbacks',
           customScores: 'custom_scores', customMemories: 'custom_memories', likedMemories: 'liked_memories',
           memoryLikeCounts: 'memory_like_counts', customAppreciation: 'custom_appreciation',
           customPracticeVideos: 'custom_practice_videos', customEducation: 'custom_education',
@@ -5330,10 +5207,8 @@ function renderSettings() {
           recent: state.recent,
           progress: state.progress,
           songTranspositions: state.songTranspositions,
-          statusOverrides: read('statusOverrides', {}),
           customRehearsals: read('custom_rehearsals', []),
           teamFeedbacks: read('team_feedbacks', []),
-          likedFeedbacks: read('liked_feedbacks', []),
           customScores: read('custom_scores', []),
           customMemories: read('custom_memories', []),
           likedMemories: read('liked_memories', []),
@@ -5367,7 +5242,7 @@ function renderSettings() {
       render();
       toast('개인 연습 기록을 초기화했어요.');
     }, 'button secondary danger'));
-  app.append(el('div', {class: 'settings-grid'}, namePanel, partPanel, themePanel, bgPlayPanel, dataPanel, privacyPanel));
+  app.append(el('div', {class: 'settings-grid'}, namePanel, partPanel, themePanel, bgPlayPanel, privacyPanel, dataPanel));
 }
 
 function normalizeRoute() {
@@ -5389,6 +5264,12 @@ function normalizeRoute() {
     }
     state.route = { tab: 'stage', view: 'live' };
     writeRoute(state.route, { replace: true });
+  }
+  // 즐겨찾기·최근 연습은 연습실 안으로 옮겼다. 예전 주소로 들어오면 그 목록을 바로 보여준다.
+  if (!state.route.song && ['favorites', 'recent'].includes(state.route.tab)) {
+    state.filters = {query: '', status: state.route.tab === 'favorites' ? 'favorite' : 'recent', category: '', difficulty: '', part: '', mastery: ''};
+    state.route = {tab: 'songs'};
+    writeRoute(state.route, {replace: true});
   }
   if (!state.route.song) return;
   if (resolveSongId(state.route.song) !== state.route.song) {
@@ -5461,26 +5342,6 @@ function render(options) {
     else if (state.route.tab === 'stage') renderStage();
     else if (state.route.tab === 'rehearsal') renderRehearsal();
     else if (state.route.tab === 'memories') renderMemories();
-    else if (state.route.tab === 'favorites') renderBrowse(true);
-    else if (state.route.tab === 'recent') {
-      const hasRecent = validRecent().length > 0;
-      const headingActions = hasRecent ? button('최근 연습 비우기', confirmClearRecent, 'button secondary small danger', 'trash', {title: '최근 연습한 곡 목록을 모두 비웁니다'}) : null;
-      app.append(
-        el('div', {class: 'page-heading'},
-          el('div', {style: 'display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;'},
-            el('div', {},
-              el('p', {class: 'eyebrow', text: 'PICK UP WHERE YOU LEFT OFF'}),
-              el('h1', {text: '다시, 그 하모니부터'}),
-              el('p', {text: '최근 10개의 곡과 파트를 바로 이어서 연습하세요.'})
-            ),
-            headingActions
-          )
-        ),
-        el('h2', {class: 'sr-only', text: '최근 연습곡 목록'}),
-        recentList(10)
-      );
-    }
-
     else if (state.route.tab === 'settings') renderSettings();
     else renderHome();
   }
@@ -5505,7 +5366,6 @@ function loadArchiveData() {
       state.practiceVideos = practiceVidRes;
       state.appreciation = apprecRes;
       state.archiveLoaded = true;
-      updateHomeArchiveSummary();
     }).catch((error) => {
       archivePromise = null;
       throw error;
@@ -5517,17 +5377,8 @@ if (typeof window !== 'undefined') {
   window.addEventListener('acaroom:scores-updated', (event) => {
     if (!state.archiveLoaded || !Array.isArray(event.detail)) return;
     state.scores = event.detail;
-    updateHomeArchiveSummary();
     if (state.route?.tab === 'scores' && !state.route?.song) render();
   });
-}
-function homeArchiveSummaryText() {
-  if (!state.archiveLoaded) return `아카라카 영상 ${state.performances.length}편, 연습 일지 ${state.rehearsals.length}건 · 감상 영상·악보·기록 자료를 불러오는 중…`;
-  return `감상 영상 ${state.appreciation.length}건, 아카라카 영상 ${state.performances.length}편, 악보 ${state.scores.length}건, 우리들의 기록 ${state.memories.length}건, 연습 일지 ${state.rehearsals.length}건이 보관되어 있습니다.`;
-}
-function updateHomeArchiveSummary() {
-  const summary = document.querySelector('.home-archive-summary');
-  if (summary) summary.textContent = homeArchiveSummaryText();
 }
 async function initialize() {
   state.loading = true; state.loadError = ''; render();
@@ -5540,13 +5391,6 @@ async function initialize() {
       loadRehearsals()
     ]);
     state.songs = songRes.songs;
-    const savedOverrides = read('statusOverrides', {});
-    state.songs.forEach(song => {
-      if (!song._defaultStatus) song._defaultStatus = song.status;
-      song.status = (savedOverrides && typeof savedOverrides === 'object' && savedOverrides[song.id])
-        ? savedOverrides[song.id]
-        : song._defaultStatus;
-    });
     state.performances = perfRes;
     state.rehearsals = rehRes;
     if (songRes.errors?.length && !songRes.songs.length) state.loadError = songRes.errors.join(' ');
@@ -5589,4 +5433,5 @@ document.addEventListener('click', (e) => {
   }
 });
 
+applyManageMode();
 initialize();

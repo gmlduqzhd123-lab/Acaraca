@@ -6,7 +6,7 @@ import { parseNoteString, pitchPipeInfo, lowNoteRecipe, chordVoices, synthesizeW
 import {
   DEFAULT_ENTRY_ORDER, splitMemberNames, resolveMyPart, collectMemberNames,
   entryRank, orderedPitchItems, parseStageDate, nextStage, daysUntil, resolveStageItemTranspose, sanitizeBackup, isSafeLinkUrl,
-  sortSongs, classifyHorizontalSwipe, localDateString, isLightRoute, getScoreFormatKey, getScoreFormatLabel
+  sortSongs, classifyHorizontalSwipe, localDateString, isLightRoute, menuTabForRoute, getScoreFormatKey, getScoreFormatLabel
 } from '../js/practiceLogic.js';
 import { PARTS, resolveSongId } from '../js/data.js';
 import { DEFAULT_STAGE_HISTORY, STAGE_EXTRA_SONG_METADATA, getSongStartingPitchEntries, findUpcomingStage, resolveSongData, parseImportedStageSession } from '../js/stage.js';
@@ -201,7 +201,7 @@ ok(!allScores.some(s => s.songId === 'would-be-good' && /좋을텐데/.test(s.ti
   ok(!stageSrc.includes("'⛶'") && !stageSrc.includes("'🗗'") && !fs.readFileSync('js/player.js', 'utf8').includes('⛶'), '전체화면·가로 확대 버튼은 일부 폰에서 깨지는 기호(⛶) 대신 표시 가능한 글자로');
   ok(stageSrc.includes('fullscreenSupported') && stageSrc.includes('홈 화면에 추가'), '아이폰처럼 전체화면을 지원하지 않으면 홈 화면 추가 안내');
   ok(/\.stage-nav-bar \{\s*position: sticky;/.test(cssSrc), '휴대폰 무대 큐시트 이전/다음 버튼 화면 아래 고정');
-  ok(/app\.append\(\.\.\.\[firstNoteStrip, playerLayout, controller, primaryActions, startingPitchPanel/.test(appSrc), '연습실: 영상이 파트별 첫 음 패널보다 먼저');
+  ok(/app\.append\(\.\.\.\[firstNoteStrip, playerLayout, controller, switches, moreToolsDrawer\]/.test(appSrc), '연습 화면: 첫 음·영상·재생 조작만 먼저, 나머지는 도구 더보기');
   ok(appSrc.includes('const HOME_SETLIST_PREVIEW = 3;') && appSrc.includes('나머지 ${hiddenRows.length}곡 펼치기'), '홈 셋리스트 3곡 미리보기 + 펼치기');
   ok(appSrc.includes("daysUntil(date) < 0") && appSrc.includes('+ 다음 공연 만들기'), '지난 공연은 지난 공연으로 표시하고 다음 공연 만들기 안내');
   ok(/header\.topbar \{ flex-wrap: nowrap;/.test(cssSrc) && cssSrc.includes('header.topbar .mobile-settings-btn { display: none; }'), '휴대폰 머리글 한 줄 · 중복 설정 버튼 숨김');
@@ -255,7 +255,6 @@ ok(!allScores.some(s => s.songId === 'would-be-good' && /좋을텐데/.test(s.ti
   ok(!/<script src="\.\/js\/vendor\/qrcode-generator[^>]*><\/script>/.test(indexHtml), 'QR 라이브러리는 첫 화면을 막지 않게 나중에 받음');
   ok(/<script src="\.\/ys-qr\.js" defer><\/script>/.test(indexHtml), 'QR 접속 도우미는 defer로 실행');
   ok(/pretendardvariable-dynamic-subset\.min\.css" media="print" onload="this\.media='all'"/.test(indexHtml), '글꼴은 첫 화면을 막지 않게 받은 뒤 적용');
-  ok(appOnly.includes("class: 'home-archive-summary'"), '홈 자료 요약은 자료를 받으면 그 자리에서 갱신');
   // 메뉴 아이콘은 화면 크기(20~24px)에 맞게 작게 (예전 150px대 · 25~35KB)
   for (const f of fs.readdirSync('assets/icons/nav').filter((f) => f.endsWith('.png'))) {
     ok(fs.statSync(`assets/icons/nav/${f}`).size < 12000, `메뉴 아이콘 ${f}는 12KB 미만`);
@@ -285,6 +284,27 @@ ok(!allScores.some(s => s.songId === 'would-be-good' && /좋을텐데/.test(s.ti
   eq((await loadScores()).map((s) => s.id), ['new'], '악보: 다음부터는 새 목록 사용');
   window.dispatchEvent = prevDispatch;
   delete globalThis.caches; delete globalThis.fetch;
+}
+
+// 화면 단순화: 메뉴 묶음 · 관리 모드 · 없앤 기능
+{
+  for (const route of [{ tab: 'practiceVideos' }, { tab: 'appreciation' }, { tab: 'memories' }, { tab: 'stage', view: 'list' }, { tab: 'stage', view: 'cards' }, { tab: 'stage', view: 'archive' }]) {
+    eq(menuTabForRoute(route), 'practiceVideos', `${route.tab}/${route.view || ''}는 영상 메뉴`);
+  }
+  eq(menuTabForRoute({ tab: 'stage', view: 'live' }), 'stage', '큐시트는 무대 메뉴');
+  eq(menuTabForRoute({ tab: 'favorites' }), 'songs', '즐겨찾기는 연습실 메뉴');
+  eq(menuTabForRoute({ tab: 'recent' }), 'songs', '최근 연습은 연습실 메뉴');
+  eq(menuTabForRoute({ song: 'short-hair', part: 'part1' }), 'songs', '곡 화면은 연습실 메뉴');
+  eq(menuTabForRoute({}), 'home', '주소가 비어 있으면 홈');
+  const appSrc = fs.readFileSync('js/app.js', 'utf8');
+  const archiveSrc = fs.readFileSync('js/archivePages.js', 'utf8');
+  ok(fs.readFileSync('css/style.css', 'utf8').includes('body:not(.manage-on) .manage-only { display: none !important; }'), '관리 모드를 켜야 추가·수정 버튼이 보임');
+  for (const [name, src] of [['app.js', appSrc], ['archivePages.js', archiveSrc]]) {
+    for (const line of src.split('\n').filter((l) => /button\('\+ .*(openUpload\w+Modal|openNewRehearsalModal|openAdmin)\(/.test(l))) {
+      ok(line.includes('manage-only'), `${name}: 자료 추가 버튼은 관리 모드 전용 — ${line.trim().slice(0, 60)}`);
+    }
+  }
+  for (const gone of ['random-result', 'togglePracticeStatus', 'clearPracticeSongs', '현재 연습에']) ok(!appSrc.includes(gone), `없앤 기능: ${gone}`);
 }
 
 for (const w of warnings) console.warn(`⚠ ${w}`);

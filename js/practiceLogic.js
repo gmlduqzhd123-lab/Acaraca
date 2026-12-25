@@ -172,6 +172,16 @@ export function isLightRoute(route = {}) {
   return !route.tab || ['home', 'songs', 'favorites', 'recent'].includes(route.tab);
 }
 
+/** 지금 화면이 어느 메뉴에 속하는지. 영상 네 종류는 '영상' 메뉴, 곡·즐겨찾기·최근 연습은 '연습실' 메뉴로 묶는다. */
+export function menuTabForRoute(route = {}) {
+  if (route?.song) return 'songs';
+  const tab = route?.tab || 'home';
+  if (['practiceVideos', 'appreciation', 'memories'].includes(tab)) return 'practiceVideos';
+  if (tab === 'stage' && ['list', 'cards', 'archive'].includes(route.view)) return 'practiceVideos';
+  if (tab === 'favorites' || tab === 'recent') return 'songs';
+  return tab;
+}
+
 /** 악보 파일 형식 구분 (nwc·pdf·midi·mscz·etc) — 목록 표시와 미리보기 판단에 쓴다. */
 export function getScoreFormatKey(sc) {
   const fmt = String(sc?.format || sc?.fileType || '').toLowerCase();
