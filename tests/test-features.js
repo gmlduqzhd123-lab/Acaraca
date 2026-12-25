@@ -307,5 +307,38 @@ ok(!allScores.some(s => s.songId === 'would-be-good' && /좋을텐데/.test(s.ti
   for (const gone of ['random-result', 'togglePracticeStatus', 'clearPracticeSongs', '현재 연습에']) ok(!appSrc.includes(gone), `없앤 기능: ${gone}`);
 }
 
+// 영상 소개: 제목·아티스트·설명이 실제 영상과 어긋나지 않게
+{
+  const json = (f) => JSON.parse(fs.readFileSync(`data/${f}.json`, 'utf8'));
+  const vid = (u) => u?.match(/(?:v=|be\/|embed\/|shorts\/)([\w-]{11})/)?.[1];
+  const appreciation = json('appreciation').videos;
+  const practiceVideos = json('practice_videos').videos;
+  const songs = json('songs').songs;
+  const GROUPS = ['메이트리', '나린', '엑시트', '다이아', '제니스', '오직목소리', '하모나이즈', '보이쳐', '아카시아', '솔리스츠', '스노우시티', '토리스', '라비타', '신세계'];
+  for (const v of appreciation) {
+    ok(v.description && !/https?:\/\/|www\.|\.\.\.$/.test(v.description), `감상 설명: 유튜브 광고 문구가 아닌 소개 — ${v.id}`);
+    const tail = GROUPS.find((g) => v.title.split(' - ').slice(1).pop()?.startsWith(g));
+    if (tail) ok(v.artist.includes(tail), `감상: 제목의 팀(${tail})과 아티스트 일치 — ${v.id}`);
+  }
+  const partOwner = new Map(songs.flatMap((s) => Object.entries(s.videos || {}).filter(([p]) => p !== 'full').map(([p, x]) => [vid(x.url), `${s.id}/${p}`])));
+  for (const v of practiceVideos) {
+    if (v.part === '전체 합주') ok(!partOwner.has(vid(v.videoUrl)), `연습 영상: 파트 영상을 전체 합주로 소개하지 않음 — ${v.id}`);
+  }
+  for (const v of practiceVideos) {
+    const note = v.description.match(/첫 음 ([A-G][#b]?\d)/)?.[1];
+    const part = v.title.match(/(\d)번 파트/)?.[1];
+    if (note && part) eq(note, songs.find((s) => s.id === v.songId).startingPitches[`part${part}`], `연습 영상 소개의 첫 음이 곡 화면과 일치 — ${v.id}`);
+  }
+  // 실제 제목을 확인해 바로잡은 영상 (되돌아가지 않게)
+  const wrong = { 'love-song-medley': 'dVgzbLgkLdY', 'happy-school': 's0_kbld9PB8' };
+  for (const [id, old] of Object.entries(wrong)) ok(vid(songs.find((s) => s.id === id).videos.full.url) !== old, `전체 영상: ${id}에 다른 노래 영상이 없음`);
+  eq(practiceVideos.find((v) => vid(v.videoUrl) === 'l0ZgOjQj35Q').author, '아카라카', '꿈꾸지 않으면 합주 영상은 아카라카 영상');
+  eq(practiceVideos.find((v) => vid(v.videoUrl) === 'DUwM7EAkJNs').part, '소프라노', '보헤미안 랩소디 1번 파트 영상');
+  for (const e of json('education').resources.filter((r) => r.videoUrl)) {
+    eq(vid(e.fileUrl), vid(e.videoUrl), `교육 영상 주소 일치 — ${e.id}`);
+    ok(e.thumbnail.includes(vid(e.videoUrl)), `교육 영상 그림 일치 — ${e.id}`);
+  }
+}
+
 for (const w of warnings) console.warn(`⚠ ${w}`);
 console.log(`✓ Recent feature tests passed (${checks} checks${warnings.length ? `, ${warnings.length} warnings` : ''})`);

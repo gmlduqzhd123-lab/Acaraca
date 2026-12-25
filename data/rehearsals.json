@@ -10,7 +10,7 @@
       "video": {
         "type": "video",
         "url": "https://www.youtube.com/watch?v=DUwM7EAkJNs",
-        "label": "보헤미안 랩소디 연습 영상"
+        "label": "보헤미안 랩소디 (5부) 1번 파트 연습 영상"
       },
       "audio": {
         "url": "./assets/audio/rehearsals/10.1.보헤미안연습.m4a",
@@ -215,11 +215,11 @@
       "songId": "if-you-dont-dream",
       "date": "2025-05-12",
       "title": "꿈꾸지 않으면 (4성부) 첫 합주 & 파트별 호흡·다이내믹 체크",
-      "notes": "E Major 4성부(1번 선영 · 2번 용석 · 3번 희엽 · 4번 휘소) 합주 체크 포인트: 인트로 4성부 첫 음(B4·G#4·E4·E3) 어택 정렬, 1절 '배운다는 건 꿈을 꾸는 것' 가사 전달력, 후렴구 크레센도 및 엔딩 화음 밸런스.",
+      "notes": "F Major 4성부(1번 선영 · 2번 용석 · 3번 희엽 · 4번 휘소) 합주 체크 포인트: 인트로 4성부 첫 음(A4·E4·C4·F2) 어택 정렬, 1절 '배운다는 건 꿈을 꾸는 것' 가사 전달력, 후렴구 크레센도 및 엔딩 화음 밸런스.",
       "video": {
         "type": "video",
         "url": "https://www.youtube.com/watch?v=l0ZgOjQj35Q",
-        "label": "꿈꾸지 않으면 합주 레퍼런스 영상"
+        "label": "아카라카 2023 교원음악제 워크숍 영상"
       },
       "audio": null,
       "initialFeedbacks": [
@@ -274,7 +274,7 @@
       "video": {
         "type": "video",
         "url": "https://www.youtube.com/watch?v=28vlYD7Toew",
-        "label": "White Christmas 합주 레퍼런스 영상"
+        "label": "엑시트 (EXIT) White Christmas 참고 영상"
       },
       "audio": null,
       "initialFeedbacks": [
