@@ -12,6 +12,12 @@ import { saveMediaFile, getMediaBlobUrl } from './mediaStorage.js';
 
 // app.js에 있는 화면 상태·이동 도우미는 처음 불러올 때 bindApp으로 넘겨받는다.
 let app, state, activePlayers, navigate, openSong, isProtectedAuthorized, openProtectedAuthDialog, renderProtectedLockScreen, renderVideoTabs, openUploadScoreModal, openOrDownloadScore, openPitchPipe, render;
+// 직접 올린 영상은 추천한 단원, 기본 목록은 영상을 올린 유튜브 채널을 보여준다.
+function uploaderText(item) {
+  if (item.isCustom) return `추천: ${item.uploader || '단원'}`;
+  return item.uploader ? `채널: ${item.uploader}` : '';
+}
+
 export function bindApp(ctx) {
   ({ app, state, activePlayers, navigate, openSong, isProtectedAuthorized, openProtectedAuthDialog, renderProtectedLockScreen, renderVideoTabs, openUploadScoreModal, openOrDownloadScore, openPitchPipe, render } = ctx);
 }
@@ -1391,7 +1397,7 @@ export function renderAppreciation() {
           videoUrl: item.videoUrl,
           date: item.date,
           venue: item.artist ? `아티스트: ${item.artist}` : 'YouTube',
-          author: item.uploader ? `추천: ${item.uploader}` : '',
+          author: uploaderText(item),
           description: item.description
         })
       });
@@ -1447,7 +1453,7 @@ export function renderAppreciation() {
             videoUrl: item.videoUrl,
             date: item.date,
             venue: item.artist ? `아티스트: ${item.artist}` : 'YouTube',
-            author: item.uploader ? `추천: ${item.uploader}` : '',
+            author: uploaderText(item),
             description: item.description
           })
         }),
@@ -1465,7 +1471,7 @@ export function renderAppreciation() {
           }, `#${t}`))
         ) : null,
         el('div', {class: 'custom-video-footer'},
-          el('span', {}, `추천: ${item.uploader || '단원'} · 📅 ${item.date || ''}`),
+          el('span', {}, [uploaderText(item), item.date ? `📅 ${item.date}` : ''].filter(Boolean).join(' · ')),
           el('div', {class: 'custom-video-actions'},
             item.songId ? button('연습실 ↗', (e) => {
               e.stopPropagation();
@@ -1649,16 +1655,16 @@ export function openMemoryLightboxModal(memory) {
   badgeEl.textContent = memory.category || (memory.type === 'shorts' ? '숏츠' : '영상');
   descEl.textContent = memory.description || '';
   const authorDisplay = memory.author || memory.artist || memory.uploader;
-  metaEl.textContent = `📅 ${memory.date || ''} ${memory.venue ? `· 📍 ${memory.venue}` : ''} ${authorDisplay ? `· 👤 ${authorDisplay}` : ''}`;
+  metaEl.textContent = [memory.date && `📅 ${memory.date}`, memory.venue && `📍 ${memory.venue}`, authorDisplay && `👤 ${authorDisplay}`].filter(Boolean).join(' · ');
   const actionWrap = document.getElementById('lightbox-action-wrap');
   if (actionWrap) {
-    actionWrap.replaceChildren(
+    actionWrap.replaceChildren(...[
       memory.songId ? button('🎵 연습실 바로가기 ↗', () => {
         cleanupLightbox();
         dialog.close();
         navigate({song: memory.songId});
       }, 'button primary small', 'music', {title: '이 곡 파트별 연습실로 바로 이동'}) : null
-    );
+    ].filter(Boolean));
   }
 
   containerEl.replaceChildren();
