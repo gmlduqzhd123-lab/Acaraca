@@ -3782,7 +3782,7 @@ body.big-practice-on .mobile-nav, body.big-practice-on #mobile-nav { display: no
 .setlist-chord-btn.playing { background: var(--primary); color: #fff; border-color: var(--primary); }
 .setlist-chord-btn { flex-direction: column; gap: 2px; font-size: 11px; font-weight: 700; }
 
-/* ===== 휴대폰 머리글 한 줄: [로고] ……… [첫 음 잡기][검색] =====
+/* ===== 휴대폰 머리글 한 줄: [로고] ……… [첫 음 잡기][검색][앱 설치][QR] =====
    설정은 아래 '더보기' 메뉴에 있으므로 머리글의 중복 설정 버튼은 숨겨 화면 한 줄을 확보한다. */
 @media (max-width: 767px) {
   header.topbar { flex-wrap: nowrap; position: relative; min-height: 0; padding-top: 8px; padding-bottom: 8px; }
@@ -3798,7 +3798,8 @@ body.big-practice-on .mobile-nav, body.big-practice-on #mobile-nav { display: no
 @media (max-width: 380px) {
   header.topbar { column-gap: 4px; padding-left: 10px; padding-right: 10px; }
   header.topbar .mobile-brand img { width: 28px; height: 28px; }
-  header.topbar .topbar-pitch { padding-left: 7px; padding-right: 7px; }
+  header.topbar .topbar-pitch, header.topbar .topbar-app { padding-left: 7px; padding-right: 7px; }
+  header.topbar .topbar-app .icon { display: none; }
 }
 @media (max-width: 340px) {
   header.topbar .topbar-pitch .icon { display: none; }
@@ -5767,11 +5768,17 @@ html[data-theme="dark"] .video-tab.active { color: #1c3524; }
 .mobile-more-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .mobile-more-actions .button { min-height: 44px; justify-content: center; padding: 8px 4px; white-space: nowrap; }
 
-/* 넓은 화면은 ⋯ 메뉴, 휴대폰은 아래쪽 '더보기' 메뉴에서 앱 설치·QR·설명서를 연다 */
+/* 넓은 화면은 ⋯ 메뉴, 휴대폰은 아래쪽 '더보기' 메뉴에서 설명서를 연다 */
 #topbar-actions { position: relative; }
 .topbar-more-btn { display: inline-flex; }
 @media (max-width: 767px) {
   header.topbar .topbar-more-btn, header.topbar .topbar-more-menu { display: none; }
+}
+/* 태블릿 세로에서도 버튼 다섯 개가 한 줄에 놓이게 한다 */
+@media (min-width: 768px) and (max-width: 1100px) {
+  #topbar-actions { flex-wrap: nowrap; flex-shrink: 0; gap: 6px; }
+  .topbar-actions .button { white-space: nowrap; }
+  .topbar-actions .topbar-app .icon { display: none; }
 }
 
 .page-heading-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

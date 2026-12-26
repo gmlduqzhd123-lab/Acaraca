@@ -857,14 +857,12 @@ function refreshChrome() {
     mobileSettingsBtn.classList.toggle('active', activeTab === 'settings');
     mobileSettingsBtn.onclick = () => navigate({tab: 'settings'});
   }
-  // 맨 윗줄에는 자주 쓰는 '첫 음 잡기'와 '검색'만 둔다. 앱 설치·QR·설명서는 더보기에 모은다
+  // 맨 윗줄에는 '첫 음 잡기'·'검색'과 함께 엽쌤 앱 공통 버튼인 '앱 설치'·'QR'을 둔다. 설명서는 더보기에 있다
   // (휴대폰은 아래 '더보기' 메뉴, 넓은 화면은 ⋯ 메뉴).
   const moreMenu = el('div', {class: 'topbar-more-menu', hidden: true});
   const closeMore = () => { moreMenu.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); };
   const extra = (label, action, iconName, attrs = {}) => button(label, () => { closeMore(); action(); }, 'button secondary small', iconName, attrs);
   moreMenu.append(
-    extra('앱 설치', () => openInstallDialog(), 'download', {'aria-label': 'AcaRaca 앱 설치 안내'}),
-    extra('QR로 접속', () => window.YSQr?.open(), 'qr', {'aria-label': 'QR 코드로 접속', 'data-qr-btn': ''}),
     extra('사용 설명서', () => openGuideDialog(), 'book', {'aria-label': 'AcaRaca 연습실 사용 설명서'})
   );
   const moreBtn = button('', () => {
@@ -883,6 +881,8 @@ function refreshChrome() {
   document.getElementById('topbar-actions').replaceChildren(
     button('첫 음 잡기', () => openPitchPipe(), 'button secondary small topbar-pitch', 'music', {'aria-label': '첫 음 잡기 (피치파이프)'}),
     button('', () => { if (!document.getElementById('song-search')) navigate({tab: 'songs'}); document.getElementById('song-search')?.focus(); }, 'icon-button', 'search', {'aria-label': '곡 검색'}),
+    button('앱 설치', () => openInstallDialog(), 'button secondary small topbar-app', 'download', {'aria-label': 'AcaRaca 앱 설치 안내'}),
+    button('QR', () => window.YSQr?.open(), 'button secondary small topbar-app', 'qr', {'aria-label': 'QR 코드로 접속', 'data-qr-btn': ''}),
     moreBtn, moreMenu
   );
 }
