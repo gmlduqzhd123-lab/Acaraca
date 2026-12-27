@@ -45,7 +45,7 @@ import {
   createNewStageSession,
   deleteStageHistoryItem,
   saveStageHistory,
-  promptStagePassword,
+  confirmStageEdit,
   resolveSongData,
   decodeStageSessionShareParam,
   estimateSetlistDurationSeconds
@@ -426,53 +426,7 @@ function startPractice(song, explicitPart) {
 }
 
 function openAdmin(targetUrl = './admin.html') {
-  if (sessionStorage.getItem('acaroom_admin_auth') === 'true') {
-    window.location.href = targetUrl;
-    return;
-  }
-  const dialog = document.getElementById('admin-auth-dialog');
-  if (!dialog) {
-    const pass = window.prompt('관리자 비밀번호를 입력해 주세요:');
-    if (pass === '1234') {
-      sessionStorage.setItem('acaroom_admin_auth', 'true');
-      window.location.href = targetUrl;
-    } else if (pass !== null) {
-      toast('비밀번호가 일치하지 않습니다.');
-    }
-    return;
-  }
-
-  const form = document.getElementById('admin-auth-form');
-  const input = document.getElementById('admin-auth-password');
-  const errEl = document.getElementById('admin-auth-error');
-  const cancelBtn = document.getElementById('admin-auth-cancel');
-
-  input.value = '';
-  if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
-
-  const onSubmit = (e) => {
-    e.preventDefault();
-    if (input.value === '1234') {
-      sessionStorage.setItem('acaroom_admin_auth', 'true');
-      dialog.close();
-      window.location.href = targetUrl;
-    } else {
-      if (errEl) {
-        errEl.textContent = '비밀번호가 일치하지 않습니다.';
-        errEl.hidden = false;
-      }
-      input.select();
-    }
-  };
-
-  const onCancel = () => {
-    dialog.close();
-  };
-
-  form.onsubmit = onSubmit;
-  if (cancelBtn) cancelBtn.onclick = onCancel;
-  dialog.showModal();
-  setTimeout(() => input.focus(), 60);
+  window.location.href = targetUrl;
 }
 
 const SECTION_AUTH_PASSWORD = '1234';
@@ -1640,7 +1594,7 @@ function renderStageHistoryPage(container) {
       el('p', { style: 'font-size: 13px; color: var(--muted); margin: 2px 0 0;', text: '최신 공연이 항상 상단에 표시됩니다. 과거 공연 셋리스트를 불러와 무대를 바로 시작할 수 있습니다.' })
     ),
     button('+ 새 공연 만들기', () => {
-      promptStagePassword({
+      confirmStageEdit({
         actionName: '새 공연 셋리스트 생성',
         onSuccess: () => {
           const newSession = createNewStageSession('새 아카라카 공연');
@@ -1682,7 +1636,7 @@ function renderStageHistoryPage(container) {
       }, 'button primary small', 'play');
 
       const cloneBtn = button('📋 복제', () => {
-        promptStagePassword({
+        confirmStageEdit({
           actionName: `'${item.eventTitle}' 셋리스트 복제`,
           onSuccess: () => {
             const cloned = JSON.parse(JSON.stringify(item));
@@ -1698,16 +1652,11 @@ function renderStageHistoryPage(container) {
       }, 'button secondary small');
 
       const deleteBtn = button('🗑️', () => {
-        promptStagePassword({
-          actionName: `'${item.eventTitle}' 공연 기록 삭제`,
-          onSuccess: () => {
-            if (confirm(`'${item.eventTitle}' 공연 기록을 완전히 삭제하시겠습니까?`)) {
-              deleteStageHistoryItem(item.id);
-              toast('공연 기록이 삭제되었습니다.');
-              renderCards();
-            }
-          }
-        });
+        if (confirm(`'${item.eventTitle}' 공연 기록을 완전히 삭제하시겠습니까?`)) {
+          deleteStageHistoryItem(item.id);
+          toast('공연 기록이 삭제되었습니다.');
+          renderCards();
+        }
       }, 'button secondary small icon-only', null, { title: '공연 기록 삭제' });
 
       const actions = el('div', { class: 'stage-history-actions' }, loadBtn, cloneBtn, deleteBtn);

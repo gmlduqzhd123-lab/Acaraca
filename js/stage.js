@@ -45,7 +45,7 @@ import {
   saveActiveStageSession,
   createNewStageSession,
   deleteStageHistoryItem,
-  promptStagePassword,
+  confirmStageEdit,
   serializeStageSession,
   parseImportedStageSession,
   buildStageShareUrl
@@ -72,8 +72,7 @@ export {
   saveActiveStageSession,
   createNewStageSession,
   deleteStageHistoryItem,
-  STAGE_ADMIN_PASSWORD,
-  promptStagePassword,
+  confirmStageEdit,
   serializeStageSession,
   parseImportedStageSession,
   encodeStageSessionShareParam,
@@ -575,7 +574,7 @@ export function renderStageLiveView({ container, songs, scores = [], navigate, o
     const titleRow = el('div', { class: 'stage-event-title-wrap' },
       titleEl,
       button('✏️', () => {
-        promptStagePassword({
+        confirmStageEdit({
           actionName: '행사명 및 셋리스트 편집',
           onSuccess: () => {
             openSetlistEditModal({
@@ -672,7 +671,7 @@ export function renderStageLiveView({ container, songs, scores = [], navigate, o
     }, 'button secondary small', null, { title: '아카라카 실황 영상 아카이브로 전환' });
 
     const editBtn = button('⚙️ 셋리스트 편집', () => {
-      promptStagePassword({
+      confirmStageEdit({
         actionName: '셋리스트 편집',
         onSuccess: () => {
           openSetlistEditModal({
@@ -1298,7 +1297,7 @@ export function renderStageLiveView({ container, songs, scores = [], navigate, o
       mcCard.replaceChildren();
       navBar.replaceChildren(
         button('⚙️ 셋리스트 편집하기', () => {
-          promptStagePassword({
+          confirmStageEdit({
             actionName: '셋리스트 편집',
             onSuccess: () => {
               openSetlistEditModal({
@@ -1988,7 +1987,7 @@ export function openStageHistoryModal({ songs, onSelectSession }) {
   const importBtn = button('📥 큐시트 가져오기', () => importInput.click(), 'button secondary small');
 
   const newBtn = button('+ 새 공연 셋리스트 만들기', () => {
-    promptStagePassword({
+    confirmStageEdit({
       actionName: '새 공연 셋리스트 생성',
       onSuccess: () => {
         const newSession = createNewStageSession('새 아카라카 공연');
@@ -2037,7 +2036,7 @@ export function openStageHistoryModal({ songs, onSelectSession }) {
       const shareItemBtn = button('📱 QR·공유', () => openStageShareModal(item, songs), 'button secondary small');
 
       const cloneBtn = button('📋 복제', () => {
-        promptStagePassword({
+        confirmStageEdit({
           actionName: `'${item.eventTitle}' 셋리스트 복제`,
           onSuccess: () => {
             const cloned = JSON.parse(JSON.stringify(item));
@@ -2054,16 +2053,11 @@ export function openStageHistoryModal({ songs, onSelectSession }) {
       }, 'button secondary small');
 
       const deleteBtn = button('🗑️', () => {
-        promptStagePassword({
-          actionName: `'${item.eventTitle}' 공연 기록 삭제`,
-          onSuccess: () => {
-            if (confirm(`'${item.eventTitle}' 공연 기록을 완전히 삭제하시겠습니까?`)) {
-              deleteStageHistoryItem(item.id);
-              toast('공연 기록이 삭제되었습니다.');
-              renderHistoryCards();
-            }
-          }
-        });
+        if (confirm(`'${item.eventTitle}' 공연 기록을 완전히 삭제하시겠습니까?`)) {
+          deleteStageHistoryItem(item.id);
+          toast('공연 기록이 삭제되었습니다.');
+          renderHistoryCards();
+        }
       }, 'button secondary small icon-only', null, { title: '공연 기록 삭제' });
 
       const actions = el('div', { class: 'stage-history-actions' }, loadBtn, cloneBtn, deleteBtn);

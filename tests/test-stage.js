@@ -8,8 +8,7 @@ import {
   isDummyStage,
   getSongStartingPitchEntries,
   cleanupStageLive,
-  STAGE_ADMIN_PASSWORD,
-  promptStagePassword
+  confirmStageEdit
 } from '../js/stage.js';
 
 console.log('Testing Stage Mode Logic...');
@@ -119,9 +118,9 @@ assert.doesNotThrow(() => {
   cleanupStageLive();
 }, 'cleanupStageLive must not throw');
 
-// 6. Test Stage Admin Password
-assert.strictEqual(STAGE_ADMIN_PASSWORD, '1234', 'Stage admin password must be 1234');
-assert.strictEqual(typeof promptStagePassword, 'function', 'promptStagePassword must be an exported function');
+// 6. 셋리스트 편집은 비밀번호 없이 확인만 받는다 (공개 코드의 비밀번호는 잠금 효과가 없음)
+assert.strictEqual(typeof confirmStageEdit, 'function', 'confirmStageEdit must be an exported function');
+assert(!/PASSWORD/.test(fs.readFileSync('js/stageStore.js', 'utf8')), 'stageStore.js must not contain a password');
 
 // 7. Test Stage Sub-view switching logic in app.js
 const appJsSource = ['js/app.js', 'js/scoreViewer.js', 'js/archivePages.js'].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
