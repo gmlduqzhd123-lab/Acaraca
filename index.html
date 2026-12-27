@@ -248,24 +248,6 @@
     </div>
   </dialog>
 
-  <!-- Admin Authentication Modal -->
-  <dialog class="share-dialog" id="admin-auth-dialog" aria-labelledby="admin-auth-title">
-    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-      <span style="font-size: 22px;">🔒</span>
-      <h2 id="admin-auth-title" style="margin: 0;">관리자 인증</h2>
-    </div>
-    <p style="margin-top: 4px; color: var(--muted); font-size: 13px; margin-bottom: 16px;">데이터 편집기를 열려면 관리자 비밀번호를 입력해 주세요.</p>
-    <form id="admin-auth-form" method="dialog">
-      <label for="admin-auth-password" style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: var(--ink);">관리자 비밀번호</label>
-      <input type="password" id="admin-auth-password" class="share-input" placeholder="비밀번호 4자리" autocomplete="current-password" required style="width: 100%; box-sizing: border-box;">
-      <p id="admin-auth-error" style="color: #d9383a; font-size: 12px; margin-top: 8px; font-weight: 600; text-align: left;" hidden></p>
-      <div class="dialog-actions" style="margin-top: 18px; display: flex; justify-content: flex-end; gap: 8px;">
-        <button type="button" class="button secondary" id="admin-auth-cancel">취소</button>
-        <button type="submit" class="button primary" id="admin-auth-submit">확인</button>
-      </div>
-    </form>
-  </dialog>
-
   <!-- Protected Sections (악보 창고 & 교육 자료) Authentication Modal -->
   <dialog class="share-dialog" id="protected-auth-dialog" aria-labelledby="protected-auth-title" style="width: min(440px, calc(100vw - 32px)); max-width: 440px;">
     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">

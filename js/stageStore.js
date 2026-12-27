@@ -552,89 +552,39 @@ export function deleteStageHistoryItem(id) {
   }
 }
 
-export const STAGE_ADMIN_PASSWORD = '1234';
-
 /**
- * 셋리스트 편집, 복제, 삭제 등 편집 기능 실행 전 비밀번호 확인 모달
+ * 셋리스트 편집·복제 등을 실수로 누르지 않게 한 번 묻는 창.
+ * 공연 정보는 이 기기에만 저장되므로 비밀번호 대신 확인만 받는다.
  */
-export function promptStagePassword({ actionName = '편집', onSuccess, onCancel }) {
-  const existing = document.getElementById('stage-auth-dialog');
-  if (existing) existing.remove();
+export function confirmStageEdit({ actionName = '편집', onSuccess }) {
+  document.getElementById('stage-confirm-dialog')?.remove();
 
   const dialog = el('dialog', {
-    id: 'stage-auth-dialog',
+    id: 'stage-confirm-dialog',
     class: 'stage-modal-dialog stage-auth-dialog',
-    'aria-labelledby': 'stage-auth-title'
+    'aria-labelledby': 'stage-confirm-title'
   });
+  const confirmBtn = button('계속하기', () => {
+    dialog.close();
+    if (typeof onSuccess === 'function') onSuccess();
+  }, 'button primary', null, { style: 'flex: 1;' });
 
-  const header = el('div', { class: 'stage-modal-header' },
-    el('h3', { id: 'stage-auth-title', text: '🔒 관리자 비밀번호 확인' }),
-    button('✕', () => dialog.close(), 'icon-button', null, { 'aria-label': '닫기' })
+  dialog.append(
+    el('div', { class: 'stage-modal-header' },
+      el('h3', { id: 'stage-confirm-title', text: actionName }),
+      button('✕', () => dialog.close(), 'icon-button', null, { 'aria-label': '닫기' })
+    ),
+    el('div', { class: 'stage-modal-body', style: 'padding-top: 6px;' },
+      el('p', { style: 'font-size: 13.5px; color: var(--muted); margin: 0; line-height: 1.5;', text: '계속할까요? 바뀐 내용은 이 기기에만 저장돼요.' }),
+      el('div', { style: 'display: flex; gap: 8px; margin-top: 18px;' },
+        button('취소', () => dialog.close(), 'button secondary', null, { style: 'flex: 1;' }), confirmBtn)
+    )
   );
-
-  const desc = el('p', {
-    style: 'font-size: 13.5px; color: var(--muted); margin: 0 0 16px; line-height: 1.5;',
-    text: `${actionName} 작업을 진행하려면 비밀번호를 입력해 주세요.`
-  });
-
-  const input = el('input', {
-    type: 'password',
-    inputmode: 'numeric',
-    pattern: '[0-9]*',
-    maxlength: '10',
-    placeholder: '비밀번호 4자리',
-    autocomplete: 'current-password',
-    style: 'width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 20px; letter-spacing: 6px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); text-align: center;'
-  });
-
-  const errEl = el('div', {
-    style: 'color: #ef4444; font-size: 12.5px; margin-top: 8px; font-weight: 600; display: none;',
-    text: '비밀번호가 일치하지 않습니다.'
-  });
-
-  function submit() {
-    const val = input.value.trim();
-    if (val === STAGE_ADMIN_PASSWORD) {
-      dialog.close();
-      if (typeof onSuccess === 'function') onSuccess();
-    } else {
-      errEl.style.display = 'block';
-      errEl.textContent = '비밀번호가 일치하지 않습니다. 다시 입력해 주세요.';
-      input.classList.add('error');
-      input.select();
-      input.focus();
-    }
-  }
-
-  const confirmBtn = button('확인', () => submit(), 'button primary', null, { style: 'flex: 1;' });
-  const cancelBtn = button('취소', () => dialog.close(), 'button secondary', null, { style: 'flex: 1;' });
-
-  const actions = el('div', { style: 'display: flex; gap: 8px; margin-top: 18px;' }, cancelBtn, confirmBtn);
-
-  const body = el('div', { class: 'stage-modal-body', style: 'padding-top: 6px;' },
-    desc,
-    input,
-    errEl,
-    actions
-  );
-
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      submit();
-    }
-  });
-
-  dialog.append(header, body);
-
-  dialog.addEventListener('close', () => {
-    dialog.remove();
-    if (typeof onCancel === 'function') onCancel();
-  });
+  dialog.addEventListener('close', () => dialog.remove());
 
   document.body.append(dialog);
   dialog.showModal();
-  setTimeout(() => input.focus(), 60);
+  confirmBtn.focus();
 }
 
 /**
